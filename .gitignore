@@ -1,0 +1,11 @@
+build/
+.gradle/
+local.properties
+.kotlin/
+*.apk
+*.aab
+*.zip
+# Κλειδιά υπογραφής: δεν ανεβαίνουν ποτέ στο GitHub
+*.keystore
+*.jks
+keystore.properties

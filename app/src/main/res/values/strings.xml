@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Άσκηση πρώτα</string>
+    <string name="service_description">Βλέπει μόνο ποια εφαρμογή είναι ανοιχτή, ώστε να μετράει τον χρόνο σου στο TikTok και να το κλειδώνει. Δεν διαβάζει το περιεχόμενο της οθόνης και δεν στέλνει τίποτα στο διαδίκτυο.</string>
+</resources>

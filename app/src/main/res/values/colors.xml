@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#FBFCFE</color>
+    <color name="grid">#DFE8F3</color>
+    <color name="margin">#E9A3A3</color>
+    <color name="ink">#17233F</color>
+    <color name="ink_soft">#55617C</color>
+    <color name="blue">#1D4FA8</color>
+    <color name="on_blue">#FFFFFF</color>
+    <color name="field">#FFFFFF</color>
+    <color name="edge">#A9B8D0</color>
+    <color name="red">#B3261E</color>
+    <color name="green">#1B6B3A</color>
+    <color name="cover">#1B4790</color>
+</resources>
