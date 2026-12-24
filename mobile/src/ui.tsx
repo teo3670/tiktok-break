@@ -1,36 +1,126 @@
-import type { ReactNode } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  type StyleProp, type TextStyle, type ViewStyle,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Defs, Line, Path, Pattern, Rect } from 'react-native-svg'
-import { useColors, type Colors } from './theme'
+import Svg, { Defs, Line, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { glows, hero, marker, radius, useColors, type Colors } from './theme'
+
+export type IconName = ComponentProps<typeof Ionicons>['name']
 
 const STEP = 20
-const MARGIN_X = 32
 
-/** Σελίδα από μπλε σχολικό τετράδιο: τετραγωνάκια και κόκκινο περιθώριο. */
-export function NotebookPage({ children }: { children: ReactNode }) {
+/** Μια σελίδα με απαλά φώτα. Το footer μένει πάντα ορατό, και πάνω από το πληκτρολόγιο. */
+export function Page({ children, header, footer }: { children: ReactNode; header?: ReactNode; footer?: ReactNode }) {
   const c = useColors()
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: insets.top }}>
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1 }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      <Glows />
+      <KeyboardAvoidingView
+        style={{ flex: 1, paddingTop: insets.top }}
+        behavior="padding"
+        // Με ανοιχτό πληκτρολόγιο περισσεύει το κάτω περιθώριο της οθόνης. Κρατάμε 12 από αυτό.
+        keyboardVerticalOffset={12 - Math.max(insets.bottom, 12)}
       >
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-          <Defs>
-            <Pattern id="grid" width={STEP} height={STEP} patternUnits="userSpaceOnUse">
-              <Path d={`M${STEP} 0H0V${STEP}`} stroke={c.grid} strokeWidth={1} fill="none" />
-            </Pattern>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#grid)" />
-          <Line x1={MARGIN_X} x2={MARGIN_X} y1="0" y2="100%" stroke={c.margin} strokeWidth={2} />
-        </Svg>
-        <View style={{ paddingLeft: 48, paddingRight: 20, paddingTop: 28, paddingBottom: 32 + insets.bottom }}>
+        {header}
+        <ScrollView
+          contentContainerStyle={[styles.page, { paddingBottom: footer ? 16 : 24 + insets.bottom }]}
+          keyboardShouldPersistTaps="handled"
+        >
           {children}
-        </View>
-      </ScrollView>
+        </ScrollView>
+        {footer && <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>{footer}</View>}
+      </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+function Glows() {
+  const { width, height } = useWindowDimensions()
+  return (
+    <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
+      <Defs>
+        {glows.map((g, i) => (
+          <RadialGradient
+            key={i} id={`glow${i}`} gradientUnits="userSpaceOnUse"
+            cx={g.cx * width} cy={g.cy * height} rx={g.r * width} ry={g.r * width}
+          >
+            <Stop offset="0" stopColor={g.color} stopOpacity={g.opacity} />
+            <Stop offset="1" stopColor={g.color} stopOpacity={0} />
+          </RadialGradient>
+        ))}
+      </Defs>
+      {glows.map((_, i) => <Rect key={i} width={width} height={height} fill={`url(#glow${i})`} />)}
+    </Svg>
+  )
+}
+
+/**
+ * Σχέδιο που γεμίζει όλη την κάρτα. Παίρνει το μέγεθος σε αριθμούς και ξαναφτιάχνεται όταν αλλάζει,
+ * γιατί με width="100%" το Svg κρατά το παλιό ύψος όταν μεγαλώνει η κάρτα.
+ */
+function Backdrop({ children }: { children: ReactNode }) {
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setSize(e.nativeEvent.layout)}>
+      {size.width > 0 && <Svg key={`${size.width}x${size.height}`} width={size.width} height={size.height}>{children}</Svg>}
+    </View>
+  )
+}
+
+/** Τα τετραγωνάκια του σχολικού τετραδίου. */
+function Grid({ color }: { color: string }) {
+  return (
+    <>
+      <Defs>
+        <Pattern id="grid" width={STEP} height={STEP} patternUnits="userSpaceOnUse">
+          <Path d={`M${STEP} 0H0V${STEP}`} stroke={color} strokeWidth={1} fill="none" />
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#grid)" />
+    </>
+  )
+}
+
+/** Η μπλε διαβάθμιση με τα τετραγωνάκια. Γεμίζει ό,τι την περιέχει. */
+export function HeroFill() {
+  return (
+    <Backdrop>
+      <Defs>
+        <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+          {hero.stops.map((color, i) => <Stop key={color} offset={i / 2} stopColor={color} />)}
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#hero)" />
+      <Grid color="rgba(255,255,255,0.07)" />
+    </Backdrop>
+  )
+}
+
+export function HeroCard({ children }: { children: ReactNode }) {
+  return (
+    <View style={[styles.card, { padding: 24, borderWidth: 0, backgroundColor: hero.stops[1] }]}>
+      <HeroFill />
+      {children}
+    </View>
+  )
+}
+
+/** Λευκή κάρτα. Με notebook γίνεται φύλλο τετραδίου. */
+export function Card({ children, notebook, style }: { children: ReactNode; notebook?: boolean; style?: StyleProp<ViewStyle> }) {
+  const c = useColors()
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, notebook && { paddingLeft: 36, paddingVertical: 24 }, style]}>
+      {notebook && (
+        <Backdrop>
+          <Grid color={c.grid} />
+          <Line x1={20} x2={20} y1="0" y2="100%" stroke={c.margin} strokeWidth={2} />
+        </Backdrop>
+      )}
+      {children}
     </View>
   )
 }
@@ -38,23 +128,25 @@ export function NotebookPage({ children }: { children: ReactNode }) {
 interface TxtProps {
   children: ReactNode
   size?: number
-  color?: keyof Colors
-  bold?: boolean
-  top?: number
+  /** Όνομα χρώματος του θέματος ή έτοιμο χρώμα, για κείμενο πάνω στη διαβάθμιση. */
+  color?: keyof Colors | `#${string}`
+  weight?: 'regular' | 'semibold' | 'bold'
   heading?: boolean
-  /** Το διαβάζει το VoiceOver μόλις αλλάξει. */
-  live?: boolean
-  style?: TextStyle
+  maxScale?: number
+  style?: StyleProp<TextStyle>
 }
 
-export function Txt({ children, size = 16, color = 'ink', bold, top = 0, heading, live, style }: TxtProps) {
+const FAMILY = { regular: 'FiraRegular', semibold: 'FiraSemiBold', bold: 'FiraBold' } as const
+
+export function Txt({ children, size = 16, color = 'ink', weight = 'regular', heading, maxScale, style }: TxtProps) {
   const c = useColors()
   return (
     <Text
       accessibilityRole={heading ? 'header' : undefined}
-      accessibilityLiveRegion={live ? 'polite' : undefined}
+      accessibilityLanguage="el-GR"
+      maxFontSizeMultiplier={maxScale ?? (size >= 24 ? 1.5 : 2)}
       style={[
-        { color: c[color], fontSize: size, lineHeight: size * 1.35, fontWeight: bold ? '600' : '400', marginTop: top },
+        { color: color.startsWith('#') ? color : c[color as keyof Colors], fontSize: size, lineHeight: Math.round(size * 1.35), fontFamily: FAMILY[weight] },
         style,
       ]}
     >
@@ -63,33 +155,99 @@ export function Txt({ children, size = 16, color = 'ink', bold, top = 0, heading
   )
 }
 
+/** Μικρή επικεφαλίδα ομάδας, με κεφαλαία χωρίς τόνους. */
+export function Eyebrow({ children }: { children: string }) {
+  const upper = children.normalize('NFD').replace(/\u0301/g, '').normalize('NFC').toUpperCase()
+  return (
+    <Text accessibilityRole="header" accessibilityLabel={children} maxFontSizeMultiplier={2} style={[styles.eyebrow, { color: useColors().eyebrow }]}>
+      {upper}
+    </Text>
+  )
+}
+
+/** Κίτρινη ετικέτα, σαν υπογράμμιση με μαρκαδόρο. */
+export function Tag({ children }: { children: string }) {
+  return (
+    <View style={styles.tag}>
+      <Txt size={13} weight="semibold" color={marker.ink}>{children}</Txt>
+    </View>
+  )
+}
+
+export function IconTile({ icon, tone = 'blue', size = 44 }: { icon: IconName; tone?: 'blue' | 'red' | 'green'; size?: number }) {
+  const c = useColors()
+  const back = { blue: c.muted, red: c.redSoft, green: c.greenSoft }[tone]
+  return (
+    <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.32, backgroundColor: back }]}>
+      <Ionicons name={icon} size={size * 0.5} color={c[tone]} />
+    </View>
+  )
+}
+
 interface BtnProps {
   title: string
   onPress: () => void
-  primary?: boolean
-  top?: number
+  /** light και outline: πάνω στη διαβάθμιση. */
+  kind?: 'primary' | 'secondary' | 'light' | 'outline'
+  icon?: IconName
   disabled?: boolean
 }
 
-export function Btn({ title, onPress, primary = true, top = 12, disabled = false }: BtnProps) {
+export function Btn({ title, onPress, kind = 'primary', icon, disabled = false }: BtnProps) {
   const c = useColors()
+  const look = {
+    primary: { back: c.blue, edge: c.blue, text: c.onBlue },
+    secondary: { back: c.surface, edge: c.edge, text: c.blue },
+    light: { back: hero.on, edge: hero.on, text: hero.ink },
+    outline: { back: 'transparent', edge: 'rgba(255,255,255,0.6)', text: hero.on },
+  }[kind]
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        primary ? { backgroundColor: c.blue, borderColor: c.blue } : { backgroundColor: c.field, borderColor: c.edge },
-        { marginTop: top, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+        { backgroundColor: look.back, borderColor: look.edge, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 },
       ]}
     >
-      <Text style={{ color: primary ? c.onBlue : c.ink, fontSize: 16, textAlign: primary ? 'center' : 'left' }}>{title}</Text>
+      {icon && <Ionicons name={icon} size={19} color={look.text} />}
+      <Text maxFontSizeMultiplier={1.8} style={[styles.buttonText, { color: look.text }]}>{title}</Text>
     </Pressable>
   )
 }
 
+/** Μήνυμα με χρώμα και εικονίδιο. Το διαβάζει και το VoiceOver μόλις αλλάξει. */
+export function Notice({ tone, title, children }: { tone: 'red' | 'blue'; title: string; children?: string }) {
+  const c = useColors()
+  const spoken = children ? `${title} ${children}` : title
+  useEffect(() => {
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(spoken)
+  }, [spoken])
+  return (
+    <View accessible accessibilityLabel={spoken} accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: tone === 'red' ? c.redSoft : c.muted }]}>
+      <Ionicons name={tone === 'red' ? 'alert-circle' : 'information-circle'} size={22} color={c[tone]} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Txt size={15} weight="semibold" color={tone}>{title}</Txt>
+        {children && <Txt size={15}>{children}</Txt>}
+      </View>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
-  button: { minHeight: 52, justifyContent: 'center', borderRadius: 6, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12 },
+  page: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, gap: 16, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  footer: { paddingHorizontal: 20, paddingTop: 8, gap: 10, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  card: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1, padding: 18, overflow: 'hidden' },
+  eyebrow: { fontFamily: 'FiraSemiBold', fontSize: 12, lineHeight: 17, letterSpacing: 1.2 },
+  tag: { alignSelf: 'flex-start', backgroundColor: marker.fill, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  tile: { alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  button: {
+    minHeight: 52, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
+    borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 22, paddingVertical: 12,
+  },
+  buttonText: { fontFamily: 'FiraSemiBold', fontSize: 16, textAlign: 'center', flexShrink: 1 },
+  notice: { flexDirection: 'row', gap: 10, borderRadius: radius.md, borderCurve: 'continuous', padding: 14 },
 })

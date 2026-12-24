@@ -5,16 +5,30 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon/icon.png",
     "ios": {
       "bundleIdentifier": "gr.askisi.app",
+      "appleTeamId": "5Y58MR9V2K",
       "supportsTablet": true,
+      "icon": {
+        "light": "./assets/icon/icon.png",
+        "dark": "./assets/icon/icon-dark.png",
+        "tinted": "./assets/icon/icon-tinted.png"
+      },
       "infoPlist": { "CFBundleDevelopmentRegion": "el" },
       "entitlements": {
         "com.apple.developer.family-controls": true,
         "com.apple.security.application-groups": ["group.gr.askisi.app"]
       }
     },
-    "android": { "package": "gr.askisi.app" },
+    "android": {
+      "package": "gr.askisi.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/android-foreground.png",
+        "backgroundImage": "./assets/icon/android-background.png",
+        "monochromeImage": "./assets/icon/android-monochrome.png"
+      }
+    },
     "plugins": ["@bacons/apple-targets"]
   }
 }

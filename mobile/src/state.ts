@@ -1,4 +1,4 @@
-import { Linking } from 'react-native'
+import { Linking, PermissionsAndroid, Platform } from 'react-native'
 import questions from '../assets/questions.json'
 import ScreenTime from '../modules/screen-time'
 import { Guard, LIMIT_MS, type Clock, type Store } from './logic/guard'
@@ -10,7 +10,7 @@ import { read, write } from './storage'
 const bank = new QuestionBank(questions)
 let current: Guard | null = null
 
-/** Στο iPhone τη φάση την αλλάζουν και τα extensions, γι' αυτό διαβάζεται πάντα από το κοινό App Group. */
+/** Τη φάση την αλλάζουν και τα extensions (iPhone) ή η υπηρεσία (Android), γι' αυτό διαβάζεται πάντα από το native μέρος. */
 const store: Store = ScreenTime
   ? {
       get: (key) => ScreenTime!.get(key),
@@ -30,7 +30,7 @@ export const guard = (): Guard => (current ??= new Guard(store, clock))
 
 let syncError: string | null = null
 
-/** Ζητά από το iPhone να κλειδώσει, να ξεκλειδώσει ή να μετρήσει, ανάλογα με τη φάση. */
+/** Ζητά από το κινητό να κλειδώσει, να ξεκλειδώσει ή να μετρήσει, ανάλογα με τη φάση. */
 export function syncLock(): void {
   attempt(() => {
     ScreenTime?.put({ limitMinutes: LIMIT_MS / 60_000 })
@@ -38,7 +38,7 @@ export function syncLock(): void {
   })
 }
 
-/** Μόνο για δοκιμή: ξεκινά το μέτρημα από την αρχή, με όριο 1 λεπτό. */
+/** Μόνο για δοκιμή: η επόμενη άσκηση έρχεται μετά από 1 λεπτό TikTok. */
 export function testOneMinute(): void {
   attempt(() => {
     ScreenTime?.put({ testMinutes: 1 })
@@ -67,9 +67,16 @@ export function lockSetup(): LockSetup {
 export const lockError = (): string | null => syncError ?? ScreenTime?.lastError() ?? null
 
 export const askPermission = async () => {
+  // Η ειδοποίηση είναι προαιρετική: η άσκηση ανοίγει και χωρίς αυτήν.
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')
+  }
   await ScreenTime?.requestAuthorization()
   syncLock()
 }
+
+/** Μόνο Android: εκεί επιτρέπονται οι «περιορισμένες ρυθμίσεις». */
+export const openAppInfo = () => ScreenTime?.openAppInfo?.()
 
 export const pickApps = async () => {
   await ScreenTime?.pickApps()
@@ -108,5 +115,6 @@ export const clearPending = () => write({ question: undefined, rejected: undefin
 
 /** Ανοίγει το TikTok αν υπάρχει στο κινητό, αλλιώς τη σελίδα του. */
 export const openTikTok = () => {
+  if (ScreenTime?.openTikTok?.()) return
   Linking.openURL('https://www.tiktok.com/').catch((error) => console.warn('Δεν άνοιξε το TikTok', error))
 }

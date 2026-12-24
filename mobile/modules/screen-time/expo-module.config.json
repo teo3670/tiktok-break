@@ -1,1 +1,5 @@
-{ "platforms": ["apple"], "apple": { "modules": ["ScreenTimeModule"] } }
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["ScreenTimeModule"] },
+  "android": { "modules": ["gr.askisi.screentime.ScreenTimeModule"] }
+}

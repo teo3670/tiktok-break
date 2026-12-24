@@ -10,12 +10,16 @@ interface ScreenTime {
   isAuthorized(): boolean
   requestAuthorization(): Promise<void>
   hasSelection(): boolean
-  /** Ανοίγει τη λίστα εφαρμογών της Apple. */
+  /** Ανοίγει τη λίστα εφαρμογών της Apple. Στο Android δεν χρειάζεται. */
   pickApps(): Promise<void>
   /** Κλειδώνει, ξεκλειδώνει ή μετράει, ανάλογα με την αποθηκευμένη φάση. */
   apply(): void
   restartUsage(): void
+  /** Μόνο Android: η σελίδα της εφαρμογής στις ρυθμίσεις του κινητού. */
+  openAppInfo?(): void
+  /** Μόνο Android: false αν δεν υπάρχει TikTok στο κινητό. */
+  openTikTok?(): boolean
 }
 
-/** Null στο Expo Go και στο Android: εκεί η εφαρμογή δείχνει μόνο τη ροή. */
+/** Στο iPhone είναι το Screen Time, στο Android το WatchService. Null στο Expo Go: εκεί φαίνεται μόνο η ροή. */
 export default requireOptionalNativeModule<ScreenTime>('ScreenTime')
