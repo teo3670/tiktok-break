@@ -17,6 +17,12 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appName": "Άσκηση πρώτα",
+        "language": "el",
+        "appleTeamId": "5Y58MR9V2K"
+      }
+    }
   }
 }

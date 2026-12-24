@@ -15,7 +15,7 @@
         "dark": "./assets/icon/icon-dark.png",
         "tinted": "./assets/icon/icon-tinted.png"
       },
-      "infoPlist": { "CFBundleDevelopmentRegion": "el" },
+      "infoPlist": { "CFBundleDevelopmentRegion": "el", "ITSAppUsesNonExemptEncryption": false },
       "entitlements": {
         "com.apple.developer.family-controls": true,
         "com.apple.security.application-groups": ["group.gr.askisi.app"]
