@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Άσκηση πρώτα",
+    "slug": "askisi-prota",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "gr.askisi.app",
+      "supportsTablet": true,
+      "infoPlist": { "CFBundleDevelopmentRegion": "el" },
+      "entitlements": {
+        "com.apple.developer.family-controls": true,
+        "com.apple.security.application-groups": ["group.gr.askisi.app"]
+      }
+    },
+    "android": { "package": "gr.askisi.app" },
+    "plugins": ["@bacons/apple-targets"]
+  }
+}
