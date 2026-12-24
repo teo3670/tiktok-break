@@ -30,6 +30,8 @@
         "monochromeImage": "./assets/icon/android-monochrome.png"
       }
     },
-    "plugins": ["@bacons/apple-targets"]
+    "plugins": ["@bacons/apple-targets"],
+    "extra": { "eas": { "projectId": "7e684c1a-e7db-4642-a3f6-22ce50d2a7b5" } },
+    "owner": "theodorosaueb"
   }
 }
