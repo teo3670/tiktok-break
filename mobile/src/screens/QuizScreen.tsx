@@ -3,65 +3,78 @@ import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Screen } from '../App'
+import { Rewards } from '../Rewards'
 import { fmt } from '../logic/generators'
 import { MAX_ATTEMPTS } from '../logic/guard'
+import { DAILY_SIZE, type Mode, type Outcome, type Reward } from '../logic/progress'
 import { isChoice, isCorrect, parseAnswer, sourceOf, SUBJECTS, type Question } from '../logic/question'
-import { clearPending, guard, newQuestion, openTikTok, pendingQuestion, rejectedAnswer, setRejectedAnswer } from '../state'
+import { dailyDone, dueReviews, finishQuestion, firstMiss, guard, hasNext, openTikTok, questionFor, rejectedFor } from '../state'
 import { radius, useColors } from '../theme'
-import { Btn, Card, Eyebrow, IconTile, Notice, Page, Txt } from '../ui'
+import { Back, Btn, Card, Eyebrow, IconTile, Notice, Page, Tag, Txt } from '../ui'
 
 interface Props {
-  /** Απλή εξάσκηση, χωρίς κλείδωμα. */
-  practice: boolean
+  /** Μόνο στο quiz μετράνε οι απαντήσεις για το κλείδωμα. */
+  mode: Mode
   go: (screen: Screen) => void
 }
 
 /** Κρατά το «=» και τις μονάδες, όπως 11 m/s, στην ίδια γραμμή με ό,τι έχουν δίπλα τους. */
 const unbroken = (s: string) => s.replaceAll(' = ', '\u00a0=\u00a0').replaceAll('/', '/\u2060').replace(/(\d) (?=[A-Za-zμΩ°])/g, '$1\u00a0')
 
-export function QuizScreen({ practice, go }: Props) {
-  const [question, setQuestion] = useState(() => (practice ? newQuestion() : pendingQuestion()))
+export function QuizScreen({ mode, go }: Props) {
+  const [question, setQuestion] = useState(() => questionFor(mode))
   // Επιστροφή μετά το πρώτο λάθος: η λάθος επιλογή μένει σβησμένη.
-  const [rejected, setRejected] = useState(() => (practice ? null : rejectedAnswer()))
-  const [result, setResult] = useState<'right' | 'wrong' | null>(null)
+  const [rejected, setRejected] = useState(() => rejectedFor(mode))
+  const [title, setTitle] = useState(() => titleOf(mode))
+  const [result, setResult] = useState<{ right: boolean; reward: Reward } | null>(null)
 
   function submit(given: number) {
     if (result) return
     if (isCorrect(question, given)) {
-      if (!practice) guard().correct()
-      finish('right')
+      if (mode === 'quiz') guard().correct()
+      finish(rejected === null ? 'first' : 'second')
       return
     }
-    const left = practice ? (rejected === null ? MAX_ATTEMPTS - 1 : 0) : guard().wrong()
+    const left = mode === 'quiz' ? guard().wrong() : rejected === null ? MAX_ATTEMPTS - 1 : 0
     if (left > 0) {
-      if (!practice) setRejectedAnswer(given)
+      firstMiss(question, mode, given)
       setRejected(given)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
     } else finish('wrong')
   }
 
-  function finish(outcome: 'right' | 'wrong') {
-    if (!practice) clearPending()
+  function finish(outcome: Outcome) {
+    const right = outcome !== 'wrong'
     Keyboard.dismiss()
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType[outcome === 'right' ? 'Success' : 'Error'])
-    setResult(outcome)
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType[right ? 'Success' : 'Error'])
+    setResult({ right, reward: finishQuestion(question, mode, outcome) })
   }
 
   function another() {
-    setQuestion(newQuestion())
-    setRejected(null)
+    setQuestion(questionFor(mode))
+    setRejected(rejectedFor(mode))
+    setTitle(titleOf(mode))
     setResult(null)
   }
 
   // Το key ξεκινά κάθε οθόνη από την αρχή της σελίδας.
   return result ? (
-    <Result key="result" question={question} right={result === 'right'} practice={practice} go={go} another={another} />
+    <Result key="result" question={question} {...result} mode={mode} go={go} another={another} />
   ) : (
-    <Exercise key={question.id + question.text} question={question} practice={practice} rejected={rejected} submit={submit} go={go} />
+    <Exercise key={question.id + question.text} question={question} title={title} mode={mode} rejected={rejected} submit={submit} go={go} />
   )
 }
 
+/** Τι λύνουμε, πάνω από την άσκηση. Κενό στην άσκηση του κλειδώματος και στην απλή εξάσκηση. */
+function titleOf(mode: Mode): string {
+  if (mode === 'daily') return `Πρόκληση της ημέρας, ${dailyDone() + 1} από ${DAILY_SIZE}`
+  if (mode !== 'review') return ''
+  const left = dueReviews().length
+  return left === 1 ? 'Από τα λάθη σου, η τελευταία' : `Από τα λάθη σου, μένουν ${left}`
+}
+
 interface ExerciseProps extends Props {
+  title: string
   question: Question
   rejected: number | null
   submit: (given: number) => void
@@ -69,7 +82,7 @@ interface ExerciseProps extends Props {
 
 const LETTERS = ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'ΣΤ']
 
-function Exercise({ question, practice, rejected, submit, go }: ExerciseProps) {
+function Exercise({ question, title, mode, rejected, submit, go }: ExerciseProps) {
   const [input, setInput] = useState('')
   // Η επιλογή δεν μετράει μέχρι τον έλεγχο: ένα λάθος άγγιγμα δεν κοστίζει ευκαιρία.
   const [picked, setPicked] = useState<number | null>(null)
@@ -93,7 +106,7 @@ function Exercise({ question, practice, rejected, submit, go }: ExerciseProps) {
 
   return (
     <Page
-      header={<Bar practice={practice} left={rejected === null ? MAX_ATTEMPTS : MAX_ATTEMPTS - 1} close={() => go('home')} />}
+      header={<Bar mode={mode} left={rejected === null ? MAX_ATTEMPTS : MAX_ATTEMPTS - 1} close={() => go('home')} />}
       footer={
         <>
           {/* Μαζί με το κουμπί, ώστε να μην κρύβεται ποτέ πίσω από το πληκτρολόγιο. */}
@@ -102,6 +115,7 @@ function Exercise({ question, practice, rejected, submit, go }: ExerciseProps) {
         </>
       }
     >
+      {title !== '' && <Tag>{title}</Tag>}
       <Card notebook style={{ gap: 10 }}>
         <Eyebrow>{SUBJECTS[question.subject].title}</Eyebrow>
         <Txt size={20} weight="semibold">{unbroken(question.text)}</Txt>
@@ -130,20 +144,11 @@ function Exercise({ question, practice, rejected, submit, go }: ExerciseProps) {
 }
 
 /** Έξοδος αριστερά, ευκαιρίες δεξιά. */
-function Bar({ practice, left, close }: { practice: boolean; left: number; close: () => void }) {
+function Bar({ mode, left, close }: { mode: Mode; left: number; close: () => void }) {
   const c = useColors()
   return (
     <View style={styles.bar}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={practice ? 'Τέλος εξάσκησης' : 'Αργότερα'}
-        onPress={close}
-        hitSlop={8}
-        style={({ pressed }) => [styles.close, pressed && { opacity: 0.6 }]}
-      >
-        <Ionicons name="chevron-back" size={22} color={c.blue} />
-        <Txt weight="semibold" color="blue" maxScale={1.4}>{practice ? 'Τέλος' : 'Αργότερα'}</Txt>
-      </Pressable>
+      {mode === 'practice' ? <Back title="Τέλος" label="Τέλος εξάσκησης" onPress={close} /> : <Back title="Αργότερα" onPress={close} />}
       <View style={styles.close} accessible accessibilityLabel={left === 1 ? 'Μένει 1 ευκαιρία' : `Έχεις ${left} ευκαιρίες`}>
         <Txt size={14} color="inkSoft" maxScale={1.4}>{left === 1 ? '1 ευκαιρία' : `${left} ευκαιρίες`}</Txt>
         {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
@@ -239,22 +244,25 @@ function NumberField({ value, onChange, onSubmit }: { value: string; onChange: (
 interface ResultProps extends Props {
   question: Question
   right: boolean
+  reward: Reward
   another: () => void
 }
 
-function Result({ question, right, practice, go, another }: ResultProps) {
+function Result({ question, right, reward, mode, go, another }: ResultProps) {
   const answer = isChoice(question) ? question.options[question.answer] : fmt(question.answer)
   const tone = right ? 'green' : 'red'
-  const outcome = practice
-    ? right ? 'Πάμε για την επόμενη;' : 'Δες τη λύση και δοκίμασε μια άλλη.'
+  // Υπολογίζεται μία φορά: αν αλλάξει η μέρα όσο διαβάζεις τη λύση, τα κουμπιά δεν αλλάζουν.
+  const [more] = useState(() => hasNext(mode))
+  const outcome = mode !== 'quiz'
+    ? right ? (more ? 'Πάμε για την επόμενη;' : 'Αυτή ήταν η τελευταία.') : 'Δες τη λύση. Θα σε ξαναρωτήσουμε σε 2 μέρες.'
     : right ? 'Έχεις άλλα 30 λεπτά TikTok.' : 'Το TikTok κλείδωσε για 1 ώρα.'
 
   return (
     <Page
-      footer={practice ? (
+      footer={mode !== 'quiz' ? (
         <>
-          <Btn title="Άλλη άσκηση" onPress={another} />
-          <Btn title="Τέλος εξάσκησης" kind="secondary" onPress={() => go('home')} />
+          {more && <Btn title={mode === 'practice' ? 'Άλλη άσκηση' : 'Επόμενη άσκηση'} onPress={another} />}
+          <Btn title={mode === 'practice' ? 'Τέλος εξάσκησης' : 'Πίσω στην αρχική'} kind={more ? 'secondary' : 'primary'} onPress={() => go('home')} />
         </>
       ) : right ? (
         <>
@@ -270,6 +278,7 @@ function Result({ question, right, practice, go, another }: ResultProps) {
         <Txt size={28} weight="bold" heading color={tone} style={styles.center}>{right ? 'Σωστό!' : 'Λάθος και τις δύο φορές'}</Txt>
         <Txt size={17} color="inkSoft" style={styles.center}>{outcome}</Txt>
       </View>
+      <Rewards reward={reward} right={right} />
       <Card notebook style={{ gap: 10 }}>
         <Txt color="inkSoft">{unbroken(question.text)}</Txt>
         {question.code && <Code>{question.code}</Code>}

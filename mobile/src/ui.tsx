@@ -174,13 +174,61 @@ export function Tag({ children }: { children: string }) {
   )
 }
 
-export function IconTile({ icon, tone = 'blue', size = 44 }: { icon: IconName; tone?: 'blue' | 'red' | 'green'; size?: number }) {
+export function IconTile({ icon, tone = 'blue', size = 44 }: { icon: IconName; tone?: 'blue' | 'red' | 'green' | 'yellow'; size?: number }) {
   const c = useColors()
-  const back = { blue: c.muted, red: c.redSoft, green: c.greenSoft }[tone]
+  const back = { blue: c.muted, red: c.redSoft, green: c.greenSoft, yellow: marker.fill }[tone]
   return (
     <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.32, backgroundColor: back }]}>
-      <Ionicons name={icon} size={size * 0.5} color={c[tone]} />
+      <Ionicons name={icon} size={size * 0.5} color={tone === 'yellow' ? marker.ink : c[tone]} />
     </View>
+  )
+}
+
+/** Οριζόντια μπάρα. Το value είναι από 0 έως 1. */
+export function Meter({ value, label }: { value: number; label: string }) {
+  const c = useColors()
+  return (
+    <View
+      accessible accessibilityRole="progressbar" accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
+      style={[styles.meter, { backgroundColor: c.muted }]}
+    >
+      <View style={{ width: `${Math.min(Math.max(value, 0), 1) * 100}%`, borderRadius: radius.pill, backgroundColor: c.blue }} />
+    </View>
+  )
+}
+
+/** Διακόπτης ανάμεσα σε δύο ή περισσότερες όψεις. */
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void }) {
+  const c = useColors()
+  return (
+    <View style={[styles.tabs, { backgroundColor: c.muted }]} accessibilityRole="tablist">
+      {tabs.map(([id, title]) => (
+        <Pressable
+          key={id}
+          accessibilityRole="tab"
+          accessibilityLabel={title}
+          accessibilityState={{ selected: value === id }}
+          onPress={() => onChange(id)}
+          style={[styles.tab, value === id && { backgroundColor: c.blue }]}
+        >
+          <Txt size={15} weight="semibold" color={value === id ? 'onBlue' : 'blue'} maxScale={1.3} style={{ textAlign: 'center' }}>{title}</Txt>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+/** Επιστροφή, πάνω αριστερά. */
+export function Back({ title, label = title, onPress }: { title: string; label?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}
+      style={({ pressed }) => [styles.back, pressed && { opacity: 0.6 }]}
+    >
+      <Ionicons name="chevron-back" size={22} color={useColors().blue} />
+      <Txt weight="semibold" color="blue" maxScale={1.4}>{title}</Txt>
+    </Pressable>
   )
 }
 
@@ -244,6 +292,10 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: 'FiraSemiBold', fontSize: 12, lineHeight: 17, letterSpacing: 1.2 },
   tag: { alignSelf: 'flex-start', backgroundColor: marker.fill, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
   tile: { alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  meter: { height: 10, borderRadius: radius.pill, overflow: 'hidden', flexDirection: 'row' },
+  tabs: { flexDirection: 'row', borderRadius: radius.pill, padding: 4 },
+  tab: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: 8 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   button: {
     minHeight: 52, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
     borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 22, paddingVertical: 12,

@@ -6,13 +6,16 @@ import { AppState, BackHandler } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { HomeScreen } from './screens/HomeScreen'
 import { LockScreen } from './screens/LockScreen'
+import { ProgressScreen } from './screens/ProgressScreen'
 import { QuizScreen } from './screens/QuizScreen'
 import { SetupScreen } from './screens/SetupScreen'
-import { guard, isSetUp, lockSetup, pendingQuestion, syncLock } from './state'
+import { guard, isSetUp, lockSetup, noteDays, pendingQuestion, syncLock } from './state'
+import type { Mode } from './logic/progress'
 import { loadStorage } from './storage'
 import { fonts } from './theme'
 
-export type Screen = 'home' | 'setup' | 'practice' | 'quiz' | 'lock'
+/** Το summary είναι η πρόοδος, ανοιχτή στην προηγούμενη εβδομάδα. */
+export type Screen = 'home' | 'setup' | 'lock' | 'progress' | 'summary' | Mode
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ ...fonts, ...Ionicons.font })
@@ -27,6 +30,9 @@ export default function App() {
   useEffect(() => {
     /** Όταν η εφαρμογή έρχεται μπροστά, ανοίγει κατευθείαν ό,τι εκκρεμεί. */
     function open() {
+      noteDays()
+      // Στην εκκίνηση το iPhone λέει για λίγο ότι λείπει η άδεια.
+      setTimeout(noteDays, 3_000)
       if (lockSetup() === 'unsupported') return
       syncLock()
       const phase = guard().phase()
@@ -69,9 +75,10 @@ export default function App() {
       <StatusBar style={screen === 'lock' ? 'light' : 'auto'} />
       {screen === 'home' && <HomeScreen go={go} />}
       {screen === 'setup' && <SetupScreen done={() => go('home')} />}
-      {(screen === 'quiz' || screen === 'practice') && (
-        <QuizScreen key={screen + quizKey} practice={screen === 'practice'} go={go} />
+      {(screen === 'quiz' || screen === 'practice' || screen === 'daily' || screen === 'review') && (
+        <QuizScreen key={screen + quizKey} mode={screen} go={go} />
       )}
+      {(screen === 'progress' || screen === 'summary') && <ProgressScreen lastWeek={screen === 'summary'} go={go} />}
       {screen === 'lock' && <LockScreen go={go} />}
     </SafeAreaProvider>
   )

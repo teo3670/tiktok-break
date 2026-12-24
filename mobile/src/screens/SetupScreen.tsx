@@ -6,7 +6,7 @@ import { gradeOf, GRADES, SUBJECTS, type Grade, type Subject } from '../logic/qu
 import { finishSetup, isSetUp, subjects } from '../state'
 import { SubjectGrid } from '../SubjectGrid'
 import { radius, useColors } from '../theme'
-import { Btn, Page, Txt } from '../ui'
+import { Btn, Page, Tabs, Txt } from '../ui'
 
 /** Η πρώτη οθόνη: η τάξη ή τα μαθήματα του μαθητή. Ανοίγει ξανά από την αρχική. */
 export function SetupScreen({ done }: { done: () => void }) {
@@ -37,7 +37,7 @@ export function SetupScreen({ done }: { done: () => void }) {
         <Txt color="inkSoft">Διάλεξε την τάξη σου ή μόνο τα μαθήματα που θέλεις. Το αλλάζεις όποτε θέλεις.</Txt>
       </View>
 
-      <Switch mode={mode} onChange={setMode} />
+      <Tabs tabs={MODES} value={mode} onChange={setMode} />
 
       {mode === 'grade' ? (
         <View style={{ gap: 10 }} accessibilityRole="radiogroup">
@@ -51,26 +51,6 @@ export function SetupScreen({ done }: { done: () => void }) {
 }
 
 const MODES = [['grade', 'Με την τάξη μου'], ['subjects', 'Διαλέγω μαθήματα']] as const
-
-function Switch({ mode, onChange }: { mode: 'grade' | 'subjects'; onChange: (mode: 'grade' | 'subjects') => void }) {
-  const c = useColors()
-  return (
-    <View style={[styles.switch, { backgroundColor: c.muted }]} accessibilityRole="tablist">
-      {MODES.map(([id, title]) => (
-        <Pressable
-          key={id}
-          accessibilityRole="tab"
-          accessibilityLabel={title}
-          accessibilityState={{ selected: mode === id }}
-          onPress={() => onChange(id)}
-          style={[styles.tab, mode === id && { backgroundColor: c.blue }]}
-        >
-          <Txt size={15} weight="semibold" color={mode === id ? 'onBlue' : 'blue'} maxScale={1.3} style={{ textAlign: 'center' }}>{title}</Txt>
-        </Pressable>
-      ))}
-    </View>
-  )
-}
 
 function GradeRow({ grade, picked, onPress }: { grade: Grade; picked: boolean; onPress: () => void }) {
   const c = useColors()
@@ -101,8 +81,6 @@ function GradeRow({ grade, picked, onPress }: { grade: Grade; picked: boolean; o
 }
 
 const styles = StyleSheet.create({
-  switch: { flexDirection: 'row', borderRadius: radius.pill, padding: 4 },
-  tab: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: 8 },
   grade: {
     minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10,
     borderWidth: 1.5, borderRadius: radius.md, borderCurve: 'continuous',

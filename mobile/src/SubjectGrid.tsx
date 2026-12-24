@@ -5,7 +5,7 @@ import { SUBJECT_IDS, SUBJECTS, type Subject } from './logic/question'
 import { radius, useColors } from './theme'
 import { Txt, type IconName } from './ui'
 
-const SUBJECT_ICONS: Record<Subject, IconName> = {
+export const SUBJECT_ICONS: Record<Subject, IconName> = {
   ALG: 'calculator', GEO: 'triangle', PHYS: 'magnet', CHEM: 'flask', ECON: 'stats-chart', ESSAY: 'create', JAVA: 'code-slash',
 }
 

@@ -3,6 +3,10 @@ import java from '../assets/java.json'
 import questions from '../assets/questions.json'
 import ScreenTime from '../modules/screen-time'
 import { Guard, LIMIT_MS, type Clock, type Store } from './logic/guard'
+import {
+  DAILY_SIZE, dayOf, dueMistakes, emptyProgress, judgeDays, missOnce, record, weekOf,
+  type Mode, type Outcome, type Progress, type Reward, type UnderNews,
+} from './logic/progress'
 import { QuestionBank, SUBJECT_IDS, type Question, type Subject } from './logic/question'
 import { read, write } from './storage'
 
@@ -100,9 +104,9 @@ export function finishSetup(on: readonly Subject[]): void {
   write({ setupDone: true })
 }
 
-export function newQuestion(): Question {
+export function newQuestion(from: readonly Subject[] = subjects()): Question {
   const recent = (read('recent') ?? []) as string[]
-  const q = bank.next(subjects(), recent)
+  const q = bank.next(from, recent)
   write({ recent: [...recent, q.id].slice(-25) })
   return q
 }
@@ -117,10 +121,89 @@ export function pendingQuestion(): Question {
 }
 
 /** Η λάθος απάντηση που δόθηκε ήδη στην άσκηση που εκκρεμεί. */
-export const rejectedAnswer = () => (read('rejected') as number | undefined) ?? null
-export const setRejectedAnswer = (given: number) => write({ rejected: given })
+const rejectedAnswer = () => (read('rejected') as number | undefined) ?? null
+const setRejectedAnswer = (given: number) => write({ rejected: given })
 
-export const clearPending = () => write({ question: undefined, rejected: undefined })
+const clearPending = () => write({ question: undefined, rejected: undefined })
+
+// Πρόοδος
+
+let loaded: Progress | null = null
+export const progress = (): Progress => (loaded ??= { ...emptyProgress(), ...(read('progress') as Partial<Progress> | undefined) })
+const save = () => write({ progress: progress() })
+
+export const today = () => dayOf(Date.now())
+
+let news: UnderNews | null = null
+/** Οι μέρες κάτω από το όριο που μόλις επιβραβεύτηκαν. */
+export const underNews = () => news
+export const clearUnderNews = () => { news = null }
+
+/** Κρίνει τις μέρες που πέρασαν. Καλείται κάθε φορά που η εφαρμογή έρχεται μπροστά. */
+export function noteDays(): void {
+  if (!ScreenTime) return
+  const quizAt = ScreenTime.get('quizAt')
+  const found = judgeDays(progress(), today(), lockSetup() === 'ready', quizAt > 0 ? dayOf(quizAt) : null, subjects())
+  if (found.days > 0) news = found
+  save()
+}
+
+/** Πόσες ασκήσεις της σημερινής πρόκλησης έχουν γίνει. */
+export function dailyDone(): number {
+  const { daily } = progress()
+  return daily?.day === today() ? daily.done : 0
+}
+
+export const dueReviews = () => dueMistakes(progress(), today(), subjects())
+
+/** Οι ασκήσεις της πρόκλησης μένουν ίδιες όλη τη μέρα, από διαφορετικά μαθήματα όσο γίνεται. */
+function dailyQuestion(): Question {
+  const p = progress()
+  if (p.daily?.day !== today()) {
+    const questions: Question[] = []
+    while (questions.length < DAILY_SIZE) {
+      const unused = subjects().filter((s) => questions.every((q) => q.subject !== s))
+      questions.push(newQuestion(unused.length ? unused : subjects()))
+    }
+    p.daily = { day: today(), questions, done: 0 }
+    save()
+  }
+  return p.daily!.questions[p.daily!.done] ?? newQuestion()
+}
+
+export function questionFor(mode: Mode): Question {
+  if (mode === 'quiz') return pendingQuestion()
+  if (mode === 'daily') return dailyQuestion()
+  return (mode === 'review' && dueReviews()[0]?.question) || newQuestion()
+}
+
+/** Η λάθος απάντηση που δόθηκε ήδη, αν ο μαθητής βγήκε από την άσκηση και γύρισε. */
+export function rejectedFor(mode: Mode): number | null {
+  if (mode === 'quiz') return rejectedAnswer()
+  if (mode === 'daily') return progress().daily?.rejected ?? null
+  return (mode === 'review' ? dueReviews()[0]?.rejected : null) ?? null
+}
+
+export const hasNext = (mode: Mode) =>
+  mode === 'practice' || (mode === 'daily' && dailyDone() < DAILY_SIZE) || (mode === 'review' && dueReviews().length > 0)
+
+export function firstMiss(question: Question, mode: Mode, given: number): void {
+  if (mode === 'quiz') setRejectedAnswer(given)
+  missOnce(progress(), question, mode, given)
+  save()
+}
+
+export function finishQuestion(question: Question, mode: Mode, outcome: Outcome): Reward {
+  if (mode === 'quiz') clearPending()
+  const reward = record(progress(), question, mode, outcome, today(), subjects())
+  save()
+  return reward
+}
+
+export const markWeekSeen = () => {
+  progress().seenWeek = weekOf(today())
+  save()
+}
 
 /** Ανοίγει το TikTok αν υπάρχει στο κινητό, αλλιώς τη σελίδα του. */
 export const openTikTok = () => {

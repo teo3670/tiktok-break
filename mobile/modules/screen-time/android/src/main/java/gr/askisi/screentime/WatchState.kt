@@ -52,7 +52,7 @@ internal class WatchState private constructor(private val app: Context) {
     if (phase() != Phase.FREE) return false
     usage += ms
     if (usage >= limitMs()) {
-      put(mapOf("phase" to Phase.QUIZ.ordinal.toLong(), "attempts" to 0L, USAGE to usage))
+      put(mapOf("phase" to Phase.QUIZ.ordinal.toLong(), "attempts" to 0L, "quizAt" to System.currentTimeMillis(), USAGE to usage))
       return true
     }
     if (usage - savedUsage >= 5_000) save()

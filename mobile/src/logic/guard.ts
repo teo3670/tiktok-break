@@ -58,7 +58,7 @@ export class Guard {
     if (this.phase() !== 'FREE') return false
     this.usage += ms
     if (this.usage >= LIMIT_MS) {
-      this.store.put({ phase: PHASES.indexOf('QUIZ'), attempts: 0 })
+      this.store.put({ phase: PHASES.indexOf('QUIZ'), attempts: 0, quizAt: this.clock.wall() })
       this.save()
       return true
     }

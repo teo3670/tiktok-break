@@ -6,7 +6,7 @@ import ManagedSettings
 /// Ό,τι μοιράζονται η εφαρμογή και τα τρία extensions. Στον φάκελο targets/_shared υπάρχει symlink προς αυτό το αρχείο.
 ///
 /// Η κατάσταση ζει στο App Group, με τα ίδια κλειδιά που γράφει το guard.ts:
-/// phase (0 ελεύθερο, 1 άσκηση, 2 κλειδωμένο), attempts, endWall, endBoot, boot.
+/// phase (0 ελεύθερο, 1 άσκηση, 2 κλειδωμένο), attempts, endWall, endBoot, boot, quizAt.
 enum ScreenTimeCore {
   static let defaults = UserDefaults(suiteName: "group.gr.askisi.app")!
   static let usage = DeviceActivityName("usage")
@@ -60,6 +60,7 @@ enum ScreenTimeCore {
     guard phase == .free else { return }
     defaults.set(1, forKey: "phase")
     defaults.set(0, forKey: "attempts")
+    defaults.set(Date().timeIntervalSince1970 * 1000, forKey: "quizAt")
     defaults.removeObject(forKey: "testMinutes")
   }
 
