@@ -10,7 +10,7 @@ import { Btn, Card, Eyebrow, HeroCard, IconTile, Notice, Page, Tag, Txt, type Ic
 import { useTick } from '../useTick'
 
 const SUBJECT_ICONS: Record<Subject, IconName> = {
-  ALG: 'calculator', GEO: 'triangle', PHYS: 'magnet', CHEM: 'flask', ECON: 'stats-chart', ESSAY: 'create',
+  ALG: 'calculator', GEO: 'triangle', PHYS: 'magnet', CHEM: 'flask', ECON: 'stats-chart', ESSAY: 'create', JAVA: 'code-slash',
 }
 
 type Go = (screen: Screen) => void
@@ -114,10 +114,14 @@ function AndroidStep() {
       <Eyebrow>Ενεργοποίηση</Eyebrow>
       <Step
         done={false} now title="Άναψε την «Άσκηση πρώτα»"
-        hint="Στις ρυθμίσεις προσβασιμότητας, συχνά μέσα στις «Εγκατεστημένες εφαρμογές». Βλέπει μόνο ποια εφαρμογή είναι ανοιχτή, όχι τι γράφει η οθόνη."
+        hint="Στις ρυθμίσεις προσβασιμότητας, συχνά μέσα στις «Εγκατεστημένες εφαρμογές»."
       />
+      {/* Το ζητά το Google Play: τι βλέπει η άδεια και γιατί, πριν συμφωνήσει ο χρήστης. */}
+      <Notice tone="blue" title="Γιατί ζητάει την Προσβασιμότητα">
+        Η εφαρμογή χρησιμοποιεί την υπηρεσία Προσβασιμότητας για να βλέπει ποια εφαρμογή είναι ανοιχτή. Έτσι μετράει τον χρόνο σου στο TikTok και το κλειδώνει. Δεν διαβάζει τι γράφει η οθόνη. Ο χρόνος μένει στο κινητό σου και δεν στέλνεται πουθενά.
+      </Notice>
       <Btn
-        title="Άνοιγμα ρυθμίσεων"
+        title="Συμφωνώ, άνοιξε τις ρυθμίσεις"
         onPress={() => {
           setFailed(false)
           askPermission().catch((error) => {

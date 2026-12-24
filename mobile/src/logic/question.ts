@@ -1,10 +1,10 @@
 import { generators } from './generators'
 import { Random } from './random'
 
-export const SUBJECT_IDS = ['ALG', 'GEO', 'PHYS', 'CHEM', 'ECON', 'ESSAY'] as const
+export const SUBJECT_IDS = ['ALG', 'GEO', 'PHYS', 'CHEM', 'ECON', 'ESSAY', 'JAVA'] as const
 export type Subject = (typeof SUBJECT_IDS)[number]
 
-/** book είναι το σχολικό βιβλίο από το οποίο βγαίνουν οι ασκήσεις. Η Έκθεση δεν έχει. */
+/** book είναι το σχολικό βιβλίο από το οποίο βγαίνουν οι ασκήσεις. Η Έκθεση δεν έχει, η Java ακολουθεί την ύλη του W3Schools. */
 export const SUBJECTS: Record<Subject, { title: string; book: string }> = {
   ALG: { title: 'Άλγεβρα', book: 'Άλγεβρα Α΄ Λυκείου' },
   GEO: { title: 'Γεωμετρία', book: 'Γεωμετρία Α΄ Λυκείου' },
@@ -12,6 +12,7 @@ export const SUBJECTS: Record<Subject, { title: string; book: string }> = {
   CHEM: { title: 'Χημεία', book: 'Χημεία Α΄ Λυκείου' },
   ECON: { title: 'Οικονομικά', book: 'Οικονομικά Γ΄ Γυμνασίου' },
   ESSAY: { title: 'Έκθεση', book: '' },
+  JAVA: { title: 'Java', book: 'W3Schools' },
 }
 
 /**
@@ -22,22 +23,25 @@ export interface Question {
   id: string
   subject: Subject
   text: string
+  /** Κώδικας Java κάτω από την ερώτηση. */
+  code?: string
   options: string[]
   answer: number
   hint: string
   solution: string
-  /** Η ενότητα του βιβλίου, π.χ. "3.3". Κενή μόνο στην Έκθεση. */
+  /** Η ενότητα του βιβλίου, π.χ. "3.3", ή το κεφάλαιο του W3Schools. Κενή μόνο στην Έκθεση. */
   section: string
   /** Ποια άσκηση του βιβλίου είναι. Κενό όταν βγαίνει από τη θεωρία. */
   ref: string
 }
 
-/** Μια γραμμή του questions.json. Η σωστή απάντηση είναι πάντα πρώτη στο o. */
+/** Μια γραμμή του questions.json ή του java.json. Η σωστή απάντηση είναι πάντα πρώτη στο o. */
 export interface RawQuestion {
   s: string
   t: string
   b: string
   q: string
+  c?: string
   o: string[]
   h: string
   e: string
@@ -49,7 +53,8 @@ export const isCorrect = (q: Question, given: number) => Math.abs(given - q.answ
 
 /** Τι γράφει η οθόνη για την προέλευση της άσκησης. */
 export const sourceOf = (q: Question) =>
-  q.section ? `${SUBJECTS[q.subject].book}, ενότητα ${q.section}, ${q.ref || 'θεωρία'}` : ''
+  q.subject === 'JAVA' ? `Ύλη: ${SUBJECTS.JAVA.book}, ${q.section}`
+  : q.section ? `${SUBJECTS[q.subject].book}, ενότητα ${q.section}, ${q.ref || 'θεωρία'}` : ''
 
 /** Διαβάζει ό,τι έγραψε ο μαθητής: δέχεται κόμμα ή τελεία. Null αν δεν είναι αριθμός. */
 export function parseAnswer(input: string): number | null {
@@ -64,7 +69,7 @@ function hash(s: string): number {
   return h
 }
 
-/** Διαλέγει ασκήσεις: μισές από το αρχείο questions.json και μισές με τυχαίους αριθμούς. */
+/** Διαλέγει ασκήσεις: μισές από τα αρχεία και μισές με τυχαίους αριθμούς, όπου υπάρχουν. */
 export class QuestionBank {
   readonly fixed: Question[]
 
@@ -73,8 +78,8 @@ export class QuestionBank {
       const subject = SUBJECT_IDS.find((s) => s === r.s)
       if (!subject) throw new Error(`Άγνωστο μάθημα: ${r.s}`)
       return {
-        id: `f${hash(r.q + r.o[0])}`,
-        subject, text: r.q, options: r.o, answer: 0, hint: r.h, solution: r.e, section: r.t, ref: r.b,
+        id: `f${hash(r.q + (r.c ?? '') + r.o[0])}`,
+        subject, text: r.q, code: r.c, options: r.o, answer: 0, hint: r.h, solution: r.e, section: r.t, ref: r.b,
       }
     })
   }

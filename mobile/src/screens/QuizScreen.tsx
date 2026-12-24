@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Screen } from '../App'
 import { fmt } from '../logic/generators'
 import { MAX_ATTEMPTS } from '../logic/guard'
@@ -105,6 +105,7 @@ function Exercise({ question, practice, rejected, submit, go }: ExerciseProps) {
       <Card notebook style={{ gap: 10 }}>
         <Eyebrow>{SUBJECTS[question.subject].title}</Eyebrow>
         <Txt size={20} weight="semibold">{unbroken(question.text)}</Txt>
+        {question.code && <Code>{question.code}</Code>}
         <Source question={question} />
       </Card>
 
@@ -150,6 +151,16 @@ function Bar({ practice, left, close }: { practice: boolean; left: number; close
         ))}
       </View>
     </View>
+  )
+}
+
+/** Κώδικας με σταθερό πλάτος. Οι μεγάλες γραμμές κυλούν στο πλάι, δεν σπάνε. */
+function Code({ children }: { children: string }) {
+  const c = useColors()
+  return (
+    <ScrollView horizontal style={[styles.code, { backgroundColor: c.muted }]} contentContainerStyle={{ padding: 12 }}>
+      <Text accessibilityLanguage="en" maxFontSizeMultiplier={1.5} style={[styles.codeText, { color: c.ink }]}>{children}</Text>
+    </ScrollView>
   )
 }
 
@@ -261,6 +272,7 @@ function Result({ question, right, practice, go, another }: ResultProps) {
       </View>
       <Card notebook style={{ gap: 10 }}>
         <Txt color="inkSoft">{unbroken(question.text)}</Txt>
+        {question.code && <Code>{question.code}</Code>}
         <Eyebrow>Σωστή απάντηση</Eyebrow>
         <Txt size={22} weight="bold">{answer ?? ''}</Txt>
         <Eyebrow>Λύση</Eyebrow>
@@ -278,6 +290,8 @@ const styles = StyleSheet.create({
     minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12,
     borderWidth: 1.5, borderRadius: radius.md, borderCurve: 'continuous',
   },
+  code: { flexGrow: 0, borderRadius: 12, borderCurve: 'continuous' },
+  codeText: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 14, lineHeight: 21 },
   letter: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderRadius: radius.md, borderCurve: 'continuous', padding: 8 },
   sign: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

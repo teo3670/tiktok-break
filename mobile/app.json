@@ -23,6 +23,7 @@
     },
     "android": {
       "package": "gr.askisi.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon/android-foreground.png",
         "backgroundImage": "./assets/icon/android-background.png",

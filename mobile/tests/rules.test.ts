@@ -7,7 +7,8 @@ import { isChoice, isCorrect, parseAnswer, QuestionBank, SUBJECT_IDS, type RawQu
 import { Random } from '../src/logic/random'
 
 const jsonPath = new URL('../assets/questions.json', import.meta.url)
-const raw: RawQuestion[] = JSON.parse(readFileSync(jsonPath, 'utf8'))
+const javaPath = new URL('../assets/java.json', import.meta.url)
+const raw: RawQuestion[] = [jsonPath, javaPath].flatMap((path) => JSON.parse(readFileSync(path, 'utf8')))
 
 /** Ίδιοι «τυχαίοι» αριθμοί σε κάθε εκτέλεση (mulberry32). */
 function seeded(seed: number): Random {
@@ -157,6 +158,7 @@ test('κάθε άσκηση είναι μέσα στην ύλη', () => {
   const generated = SUBJECT_IDS.flatMap((s) => generators[s].map((make) => make(seeded(1))))
   for (const q of [...bank, ...generated]) {
     if (q.subject === 'ESSAY') assert.equal(q.section, '')
+    else if (q.subject === 'JAVA') assert.match(q.section, /^Java /)
     else assert.ok(syllabus[q.subject].split(' ').includes(q.section), `Εκτός ύλης: ${q.subject} ${q.section} ${q.text}`)
   }
   for (const s of SUBJECT_IDS) assert.ok(bank.filter((q) => q.subject === s).length >= 20, s)

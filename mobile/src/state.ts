@@ -1,4 +1,5 @@
 import { Linking, PermissionsAndroid, Platform } from 'react-native'
+import java from '../assets/java.json'
 import questions from '../assets/questions.json'
 import ScreenTime from '../modules/screen-time'
 import { Guard, LIMIT_MS, type Clock, type Store } from './logic/guard'
@@ -7,7 +8,7 @@ import { read, write } from './storage'
 
 /** Ό,τι μοιράζονται οι οθόνες. Καλείται μόνο αφού τελειώσει το loadStorage(). */
 
-const bank = new QuestionBank(questions)
+const bank = new QuestionBank([...questions, ...java])
 let current: Guard | null = null
 
 /** Τη φάση την αλλάζουν και τα extensions (iPhone) ή η υπηρεσία (Android), γι' αυτό διαβάζεται πάντα από το native μέρος. */

@@ -295,4 +295,5 @@ export const generators: Record<Subject, ((r: Random) => Question)[]> = {
     },
   ],
   ESSAY: [],
+  JAVA: [],
 }
