@@ -32,8 +32,8 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
       icon: UIImage(systemName: "book.closed.fill")?.withTintColor(.white, renderingMode: .alwaysOriginal),
       title: .init(text: title, color: .white),
       subtitle: .init(text: subtitle, color: .white),
-      primaryButtonLabel: .init(text: button, color: cover),
-      primaryButtonBackgroundColor: .white,
+      primaryButtonLabel: .init(text: button, color: .white),
+      primaryButtonBackgroundColor: UIColor(red: 0x1D / 255, green: 0x4F / 255, blue: 0xA8 / 255, alpha: 1),
       secondaryButtonLabel: other.map { .init(text: $0, color: .white) })
   }
 }
