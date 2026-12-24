@@ -15,6 +15,26 @@ export const SUBJECTS: Record<Subject, { title: string; book: string }> = {
   JAVA: { title: 'Java', book: 'W3Schools' },
 }
 
+export interface Grade {
+  title: string
+  /** Τα μαθήματα της τάξης που έχουν ερωτήσεις. Κενό όσο δεν έχουμε γράψει. */
+  subjects: readonly Subject[]
+}
+
+/** Οι τάξεις στην οθόνη ρύθμισης. Η Java δεν ανήκει σε τάξη και διαλέγεται μόνο ως μάθημα. */
+export const GRADES: readonly Grade[] = [
+  { title: 'Α΄ Γυμνασίου', subjects: [] },
+  { title: 'Β΄ Γυμνασίου', subjects: [] },
+  { title: 'Γ΄ Γυμνασίου', subjects: ['ECON'] },
+  { title: 'Α΄ Λυκείου', subjects: ['ALG', 'GEO', 'PHYS', 'CHEM', 'ESSAY'] },
+  { title: 'Β΄ Λυκείου', subjects: [] },
+  { title: 'Γ΄ Λυκείου', subjects: [] },
+]
+
+/** Η τάξη που έχει ακριβώς αυτά τα μαθήματα, αν υπάρχει. */
+export const gradeOf = (on: readonly Subject[]) =>
+  GRADES.find((g) => g.subjects.length > 0 && g.subjects.length === on.length && g.subjects.every((s) => on.includes(s)))
+
 /**
  * Μία άσκηση. Αν έχει options είναι πολλαπλής επιλογής και το answer είναι η θέση της σωστής.
  * Αλλιώς ο μαθητής γράφει αριθμό.

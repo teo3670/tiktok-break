@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fmt, generators } from '../src/logic/generators'
 import { Guard, LOCK_MS, type Clock, type Store } from '../src/logic/guard'
-import { isChoice, isCorrect, parseAnswer, QuestionBank, SUBJECT_IDS, type RawQuestion } from '../src/logic/question'
+import { isChoice, isCorrect, gradeOf, GRADES, parseAnswer, QuestionBank, SUBJECT_IDS, type RawQuestion } from '../src/logic/question'
 import { Random } from '../src/logic/random'
 
 const jsonPath = new URL('../assets/questions.json', import.meta.url)
@@ -131,6 +131,12 @@ test('κάθε παραγόμενη απάντηση γίνεται δεκτή �
       }
     })
   }
+})
+
+test('κάθε τάξη αναγνωρίζεται από τα μαθήματά της', () => {
+  for (const g of GRADES) if (g.subjects.length) assert.equal(gradeOf([...g.subjects].reverse()), g)
+  assert.equal(gradeOf([]), undefined)
+  assert.equal(gradeOf(SUBJECT_IDS), undefined)
 })
 
 test('ανάγνωση αριθμών', () => {

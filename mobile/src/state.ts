@@ -92,6 +92,14 @@ export function subjects(): Subject[] {
 export const setSubjects = (on: readonly Subject[]) =>
   write({ subjectsOff: SUBJECT_IDS.filter((s) => !on.includes(s)) })
 
+/** Αν ο μαθητής έχει διαλέξει τάξη ή μαθήματα στην πρώτη οθόνη. */
+export const isSetUp = () => read('setupDone') === true
+
+export function finishSetup(on: readonly Subject[]): void {
+  setSubjects(on)
+  write({ setupDone: true })
+}
+
 export function newQuestion(): Question {
   const recent = (read('recent') ?? []) as string[]
   const q = bank.next(subjects(), recent)

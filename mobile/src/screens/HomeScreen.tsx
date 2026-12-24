@@ -1,17 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import type { Screen } from '../App'
-import { SUBJECT_IDS, SUBJECTS, type Subject } from '../logic/question'
+import type { Subject } from '../logic/question'
 import { askPermission, guard, lockError, lockSetup, openAppInfo, pickApps, setSubjects, subjects, testOneMinute, type LockSetup } from '../state'
-import { hero, radius, useColors } from '../theme'
+import { SubjectGrid } from '../SubjectGrid'
+import { hero, useColors } from '../theme'
 import { Btn, Card, Eyebrow, HeroCard, IconTile, Notice, Page, Tag, Txt, type IconName } from '../ui'
 import { useTick } from '../useTick'
-
-const SUBJECT_ICONS: Record<Subject, IconName> = {
-  ALG: 'calculator', GEO: 'triangle', PHYS: 'magnet', CHEM: 'flask', ECON: 'stats-chart', ESSAY: 'create', JAVA: 'code-slash',
-}
 
 type Go = (screen: Screen) => void
 
@@ -46,7 +42,7 @@ export function HomeScreen({ go }: { go: Go }) {
         </Card>
       </Pressable>
 
-      <Subjects />
+      <Subjects go={go} />
       {phase === 'FREE' && setup === 'ready' && Platform.OS === 'ios' && <ChangeApp />}
       {phase === 'FREE' && (__DEV__ || setup === 'unsupported') && <TestTools setup={setup} go={go} />}
     </Page>
@@ -184,47 +180,33 @@ function Step({ done, now, title, hint }: { done: boolean; now: boolean; title: 
   )
 }
 
-function Subjects() {
+function Subjects({ go }: { go: Go }) {
   const c = useColors()
   const [on, setOn] = useState(subjects)
   const [last, setLast] = useState(false)
 
-  function toggle(s: Subject) {
-    const next = on.includes(s) ? on.filter((x) => x !== s) : [...on, s]
+  function change(next: Subject[]) {
     setLast(next.length === 0)
     if (next.length === 0) return // μένει πάντα τουλάχιστον ένα
-    void Haptics.selectionAsync()
     setSubjects(next)
     setOn(next)
   }
 
   return (
-    <View style={{ gap: 10, marginTop: 8 }}>
-      <Eyebrow>Μαθήματα</Eyebrow>
-      <View style={styles.grid}>
-        {SUBJECT_IDS.map((s) => {
-          const checked = on.includes(s)
-          return (
-            <Pressable
-              key={s}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
-              accessibilityLabel={SUBJECTS[s].title}
-              onPress={() => toggle(s)}
-              style={({ pressed }) => [
-                styles.subject,
-                { backgroundColor: checked ? c.surface : 'transparent', borderColor: checked ? c.blue : c.edge, opacity: pressed ? 0.7 : 1 },
-              ]}
-            >
-              <Ionicons name={SUBJECT_ICONS[s]} size={26} color={checked ? c.blue : c.inkSoft} />
-              <Txt size={14} weight="semibold" color={checked ? 'ink' : 'inkSoft'} maxScale={1.25}>{SUBJECTS[s].title}</Txt>
-              <View style={styles.check}>
-                <Ionicons name={checked ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={checked ? c.blue : c.edge} />
-              </View>
-            </Pressable>
-          )
-        })}
+    <View style={{ gap: 10 }}>
+      <View style={styles.heading}>
+        <Eyebrow>Μαθήματα</Eyebrow>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Επιλογή με τάξη"
+          onPress={() => go('setup')}
+          style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+        >
+          <Txt size={15} weight="semibold" color="blue" maxScale={1.4}>Επιλογή με τάξη</Txt>
+          <Ionicons name="chevron-forward" size={16} color={c.blue} />
+        </Pressable>
       </View>
+      <SubjectGrid on={on} onChange={change} />
       {last && <Notice tone="blue" title="Χρειάζεται τουλάχιστον ένα μάθημα." />}
     </View>
   )
@@ -275,10 +257,6 @@ const styles = StyleSheet.create({
   rule: { flexDirection: 'row', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   step: { flexDirection: 'row', gap: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  subject: {
-    flexBasis: '30%', flexGrow: 1, minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 8,
-    borderWidth: 1.5, borderRadius: radius.md, borderCurve: 'continuous', paddingTop: 14, paddingBottom: 10, paddingHorizontal: 4,
-  },
-  check: { position: 'absolute', top: 6, right: 6 },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44 },
 })
