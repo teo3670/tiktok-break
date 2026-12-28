@@ -1,5 +1,10 @@
 import { Linking, PermissionsAndroid, Platform } from 'react-native'
+import extra from '../assets/extra.json'
 import java from '../assets/java.json'
+import lykeioA from '../assets/lykeio-a.json'
+import lykeioB from '../assets/lykeio-b.json'
+import lykeioC from '../assets/lykeio-c.json'
+import python from '../assets/python.json'
 import questions from '../assets/questions.json'
 import ScreenTime from '../modules/screen-time'
 import { Guard, LIMIT_MS, type Clock, type Store } from './logic/guard'
@@ -12,7 +17,7 @@ import { read, write } from './storage'
 
 /** Ό,τι μοιράζονται οι οθόνες. Καλείται μόνο αφού τελειώσει το loadStorage(). */
 
-const bank = new QuestionBank([...questions, ...java])
+const bank = new QuestionBank([...questions, ...extra, ...lykeioA, ...lykeioB, ...lykeioC, ...java, ...python])
 let current: Guard | null = null
 
 /** Τη φάση την αλλάζουν και τα extensions (iPhone) ή η υπηρεσία (Android), γι' αυτό διαβάζεται πάντα από το native μέρος. */
@@ -88,13 +93,18 @@ export const pickApps = async () => {
   syncLock()
 }
 
+/** Τα μαθήματα που υπήρχαν όταν αποθηκεύαμε μόνο όσα ήταν κλειστά (subjectsOff). */
+const FIRST_SUBJECTS: readonly Subject[] = ['ALG', 'GEO', 'PHYS', 'CHEM', 'ECON', 'ESSAY', 'JAVA']
+
+/** Όποιος είχε διαλέξει με την παλιά έκδοση κρατά ακριβώς την επιλογή του. Τα νέα μαθήματα δεν ανοίγουν μόνα τους. */
 export function subjects(): Subject[] {
+  const on = read('subjects') as Subject[] | undefined
+  if (on) return SUBJECT_IDS.filter((s) => on.includes(s))
   const off = (read('subjectsOff') ?? []) as Subject[]
-  return SUBJECT_IDS.filter((s) => !off.includes(s))
+  return SUBJECT_IDS.filter((s) => FIRST_SUBJECTS.includes(s) && !off.includes(s))
 }
 
-export const setSubjects = (on: readonly Subject[]) =>
-  write({ subjectsOff: SUBJECT_IDS.filter((s) => !on.includes(s)) })
+export const setSubjects = (on: readonly Subject[]) => write({ subjects: on })
 
 /** Αν ο μαθητής έχει διαλέξει τάξη ή μαθήματα στην πρώτη οθόνη. */
 export const isSetUp = () => read('setupDone') === true

@@ -1,24 +1,9 @@
+import { coef, fmt, paren, q, r2, signed } from './format'
+import { lykeio } from './lykeio'
 import type { Question, Subject } from './question'
 import type { Random } from './random'
 
-/** Ασκήσεις με τυχαίους αριθμούς, ώστε να μην τελειώνουν ποτέ. Ίδιες με το Generators.kt. */
-
-/** 2.50 → "2,5", 3 → "3", −4 → "−4" */
-export const fmt = (v: number) => String(r2(v)).replace('.', ',').replace('-', '−')
-
-const r2 = (v: number) => Number(v.toFixed(2)) || 0
-
-/** Προσθετέος με το πρόσημό του: " + 3" ή " − 3" */
-const signed = (v: number) => (v < 0 ? ` − ${-v}` : ` + ${v}`)
-
-/** Συντελεστής μπροστά από μεταβλητή: 1x → x */
-const coef = (v: number) => (v === 1 ? '' : fmt(v))
-
-const paren = (v: number) => (v < 0 ? `(${fmt(v)})` : `${v}`)
-
-const q = (subject: Subject, section: string, text: string, answer: number, hint: string, solution: string): Question => ({
-  id: '', subject, text, options: [], answer, hint, solution, section, ref: 'με δικούς μας αριθμούς',
-})
+/** Ασκήσεις με τυχαίους αριθμούς, ώστε να μην τελειώνουν ποτέ. Τα νεότερα μαθήματα είναι στο lykeio.ts. */
 
 const compounds = [
   { name: 'νερό', formula: 'H₂O', mr: 18, ar: 'H = 1, O = 16', calc: '2·1 + 16' },
@@ -114,6 +99,16 @@ export const generators: Record<Subject, ((r: Random) => Question)[]> = {
         'Βρες πόσο διαφέρουν τα x και τα y και εφάρμοσε το πυθαγόρειο θεώρημα.',
         `√(${dx}² + ${dy}²) = √${dx * dx + dy * dy} = ${d}.`)
     },
+    (r) => {
+      const a1 = r.int(1, 10)
+      const w = r.int(1, 6)
+      const n = r.pick([10, 20, 30])
+      const an = a1 + (n - 1) * w
+      const s = n / 2 * (a1 + an)
+      return q('ALG', '5.2', `Σε αριθμητική πρόοδο είναι α₁ = ${a1} και ω = ${w}.\n\nΠόσο είναι το άθροισμα των πρώτων ${n} όρων;`, s,
+        'Βρες πρώτα τον τελευταίο όρο. Μετά Sₙ = n/2 · (α₁ + αₙ)',
+        `Ο ${n}ος όρος είναι ${a1} + ${n - 1}·${w} = ${an}. Άθροισμα = ${n / 2} · (${a1} + ${an}) = ${s}.`)
+    },
   ],
   GEO: [
     (r) => {
@@ -153,6 +148,23 @@ export const generators: Record<Subject, ((r: Random) => Question)[]> = {
       const m = r.int(1, 11) * 3
       return q('GEO', '5.7', `Η διάμεσος ΑΜ ενός τριγώνου είναι ${m} και Θ είναι το βαρύκεντρό του.\n\nΠόσο είναι το ΑΘ;`, m * 2 / 3,
         'Το βαρύκεντρο απέχει από την κορυφή τα 2/3 της διαμέσου.', `ΑΘ = 2/3 · ${m} = ${m * 2 / 3}.`)
+    },
+    (r) => {
+      const a = r.int(25, 85)
+      const b = r.int(25, 85)
+      return q('GEO', '4.6', `Δύο γωνίες ενός τριγώνου είναι ${a}° και ${b}°.\n\nΠόσες μοίρες είναι η τρίτη;`, 180 - a - b,
+        'Το άθροισμα των γωνιών κάθε τριγώνου είναι 180°.', `180° − ${a}° − ${b}° = ${180 - a - b}°.`)
+    },
+    (r) => {
+      const a = r.int(20, 80)
+      const b = r.int(20, 80)
+      return q('GEO', '4.6', `Σε τρίγωνο ΑΒΓ είναι Α = ${a}° και Β = ${b}°.\n\nΠόσες μοίρες είναι η εξωτερική γωνία της Γ;`, a + b,
+        'Η εξωτερική γωνία είναι ίση με το άθροισμα των δύο απέναντι εσωτερικών.', `${a}° + ${b}° = ${a + b}°.`)
+    },
+    (r) => {
+      const c = r.int(5, 41)
+      return q('GEO', '5.9', `Η υποτείνουσα ορθογώνιου τριγώνου είναι ${c}.\n\nΠόση είναι η διάμεσος που καταλήγει σε αυτήν;`, c / 2,
+        'Η διάμεσος προς την υποτείνουσα είναι το μισό της.', `${c} : 2 = ${fmt(c / 2)}.`)
     },
   ],
   PHYS: [
@@ -255,6 +267,12 @@ export const generators: Record<Subject, ((r: Random) => Question)[]> = {
         'Στην αραίωση τα mol μένουν ίδια: c₁·V₁ = c₂·V₂',
         `c₂ = ${fmt(c1)} · ${v1} : ${v1 * k} = ${fmt(c2)} M.`)
     },
+    (r) => {
+      const n = r.int(1, 11) * 0.5
+      const v = r2(n * 22.4)
+      return q('CHEM', '4.1', `Πόσα mol είναι ${fmt(v)} L αερίου σε STP;\n\nΔίνεται Vm = 22,4 L/mol`, n,
+        'n = V : Vm', `n = ${fmt(v)} : 22,4 = ${fmt(n)} mol.`)
+    },
   ],
   ECON: [
     (r) => {
@@ -293,7 +311,17 @@ export const generators: Record<Subject, ((r: Random) => Question)[]> = {
       return q('ECON', '4.3.3', `Για ένα αγαθό ισχύουν:\nΤιμή ${p - 1} €: ζήτηση ${qty + gapD}, προσφορά ${qty - gapS}\nΤιμή ${p} €: ζήτηση ${qty}, προσφορά ${qty}\nΤιμή ${p + 1} €: ζήτηση ${qty - gapD}, προσφορά ${qty + gapS}\n\nΠόσες μονάδες είναι το πλεόνασμα στην τιμή των ${p + 1} €;`, (gapD + gapS),
         'Πλεόνασμα = προσφορά − ζήτηση', `${qty + gapS} − ${qty - gapD} = ${gapD + gapS} μονάδες.`)
     },
+    (r) => {
+      const p = r.int(3, 9)
+      const qty = r.int(8, 21) * 100
+      const gapD = r.int(1, 4) * 100
+      const gapS = r.int(1, 4) * 100
+      return q('ECON', '4.3.3', `Σε τιμή ${p} € η ζήτηση ενός αγαθού είναι ${qty + gapD} μονάδες και η προσφορά ${qty - gapS}.\n\nΠόσες μονάδες είναι το έλλειμμα;`, gapD + gapS,
+        'Έλλειμμα = ζήτηση − προσφορά', `${qty + gapD} − ${qty - gapS} = ${gapD + gapS} μονάδες.`)
+    },
   ],
   ESSAY: [],
   JAVA: [],
+  PYTHON: [],
+  ...lykeio,
 }

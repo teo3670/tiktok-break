@@ -1,44 +1,55 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { SUBJECT_IDS, SUBJECTS, type Subject } from './logic/question'
+import { shortTitle, SUBJECT_GROUPS, SUBJECTS, type Subject } from './logic/question'
 import { radius, useColors } from './theme'
-import { Txt, type IconName } from './ui'
+import { Eyebrow, Txt, type IconName } from './ui'
 
 export const SUBJECT_ICONS: Record<Subject, IconName> = {
-  ALG: 'calculator', GEO: 'triangle', PHYS: 'magnet', CHEM: 'flask', ECON: 'stats-chart', ESSAY: 'create', JAVA: 'code-slash',
+  ALG: 'calculator', ALG2: 'calculator', MATH3: 'calculator', GEO: 'triangle',
+  PHYS: 'magnet', PHYS2: 'magnet', PHYS3: 'magnet', CHEM: 'flask', CHEM2: 'flask', CHEM3: 'flask',
+  BIO: 'fitness', BIO3: 'fitness', HIST: 'hourglass', HIST3: 'hourglass',
+  ECON: 'stats-chart', ECON3: 'stats-chart', CS3: 'terminal', JAVA: 'code-slash', PYTHON: 'logo-python',
+  ESSAY: 'create', ANC: 'library', LAT3: 'reader', ENG: 'language',
 }
 
-/** Τα μαθήματα σε πλακάκια. Το onChange παίρνει τη νέα επιλογή, που μπορεί να είναι και άδεια. */
+/** Τα μαθήματα σε πλακάκια, χωρισμένα ανά τάξη. Το onChange παίρνει τη νέα επιλογή, που μπορεί να είναι και άδεια. */
 export function SubjectGrid({ on, onChange }: { on: readonly Subject[]; onChange: (next: Subject[]) => void }) {
   const c = useColors()
   return (
-    <View style={styles.grid}>
-      {SUBJECT_IDS.map((s) => {
-        const checked = on.includes(s)
-        return (
-          <Pressable
-            key={s}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            accessibilityLabel={SUBJECTS[s].title}
-            onPress={() => {
-              void Haptics.selectionAsync()
-              onChange(checked ? on.filter((x) => x !== s) : [...on, s])
-            }}
-            style={({ pressed }) => [
-              styles.subject,
-              { backgroundColor: checked ? c.surface : 'transparent', borderColor: checked ? c.blue : c.edge, opacity: pressed ? 0.7 : 1 },
-            ]}
-          >
-            <Ionicons name={SUBJECT_ICONS[s]} size={26} color={checked ? c.blue : c.inkSoft} />
-            <Txt size={14} weight="semibold" color={checked ? 'ink' : 'inkSoft'} maxScale={1.25}>{SUBJECTS[s].title}</Txt>
-            <View style={styles.check}>
-              <Ionicons name={checked ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={checked ? c.blue : c.edge} />
-            </View>
-          </Pressable>
-        )
-      })}
+    <View style={{ gap: 20 }}>
+      {SUBJECT_GROUPS.map(({ title, subjects }) => (
+        <View key={title} style={{ gap: 10 }}>
+          <Eyebrow>{title}</Eyebrow>
+          <View style={styles.grid}>
+            {subjects.map((s) => {
+              const checked = on.includes(s)
+              return (
+                <Pressable
+                  key={s}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked }}
+                  accessibilityLabel={SUBJECTS[s].title}
+                  onPress={() => {
+                    void Haptics.selectionAsync()
+                    onChange(checked ? on.filter((x) => x !== s) : [...on, s])
+                  }}
+                  style={({ pressed }) => [
+                    styles.subject,
+                    { backgroundColor: checked ? c.surface : 'transparent', borderColor: checked ? c.blue : c.edge, opacity: pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  <Ionicons name={SUBJECT_ICONS[s]} size={26} color={checked ? c.blue : c.inkSoft} />
+                  <Txt size={14} weight="semibold" color={checked ? 'ink' : 'inkSoft'} maxScale={1.25}>{shortTitle(s)}</Txt>
+                  <View style={styles.check}>
+                    <Ionicons name={checked ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={checked ? c.blue : c.edge} />
+                  </View>
+                </Pressable>
+              )
+            })}
+          </View>
+        </View>
+      ))}
     </View>
   )
 }

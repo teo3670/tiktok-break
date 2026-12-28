@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { gradeOf, GRADES, SUBJECTS, type Grade, type Subject } from '../logic/question'
+import { gradeOf, GRADES, shortTitle, type Grade, type Subject } from '../logic/question'
 import { finishSetup, isSetUp, subjects } from '../state'
 import { SubjectGrid } from '../SubjectGrid'
 import { radius, useColors } from '../theme'
@@ -55,7 +55,7 @@ const MODES = [['grade', 'Με την τάξη μου'], ['subjects', 'Διαλ�
 function GradeRow({ grade, picked, onPress }: { grade: Grade; picked: boolean; onPress: () => void }) {
   const c = useColors()
   const empty = grade.subjects.length === 0
-  const about = empty ? 'Δεν έχει ακόμη ερωτήσεις' : grade.subjects.map((s) => SUBJECTS[s].title).join(', ')
+  const about = empty ? 'Δεν έχει ακόμη ερωτήσεις' : grade.subjects.map(shortTitle).join(', ')
   return (
     <Pressable
       accessibilityRole="radio"

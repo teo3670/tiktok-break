@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { fmt, generators } from '../src/logic/generators'
+import { fmt } from '../src/logic/format'
+import { generators } from '../src/logic/generators'
 import { Guard, LOCK_MS, type Clock, type Store } from '../src/logic/guard'
-import { isChoice, isCorrect, gradeOf, GRADES, parseAnswer, QuestionBank, SUBJECT_IDS, type RawQuestion } from '../src/logic/question'
+import {
+  isChoice, isCorrect, gradeOf, GRADES, parseAnswer, QuestionBank, sourceOf, SUBJECT_GROUPS, SUBJECT_IDS, SUBJECTS, subjectsLabel, type RawQuestion,
+} from '../src/logic/question'
 import { Random } from '../src/logic/random'
 
 const jsonPath = new URL('../assets/questions.json', import.meta.url)
-const javaPath = new URL('../assets/java.json', import.meta.url)
-const raw: RawQuestion[] = [jsonPath, javaPath].flatMap((path) => JSON.parse(readFileSync(path, 'utf8')))
+const files = ['questions', 'extra', 'lykeio-a', 'lykeio-b', 'lykeio-c', 'java', 'python']
+const raw: RawQuestion[] = files.flatMap((name) => JSON.parse(readFileSync(new URL(`../assets/${name}.json`, import.meta.url), 'utf8')))
 
 /** Ίδιοι «τυχαίοι» αριθμοί σε κάθε εκτέλεση (mulberry32). */
 function seeded(seed: number): Random {
@@ -127,7 +130,7 @@ test('κάθε παραγόμενη απάντηση γίνεται δεκτή �
         assert.ok(q.solution.includes(shown), at)
         assert.ok(!isCorrect(q, q.answer + 0.01), at)
         assert.doesNotMatch(q.text, /--|−−|\+ −/, at)
-        assert.doesNotMatch(q.text + q.hint + q.solution, /undefined|NaN|\$|\{|\d\.\d{3}/, at)
+        assert.doesNotMatch([q.text, q.hint, q.solution].join('\n'), /undefined|NaN|\$|\{|\d\.\d{3}/, at)
       }
     })
   }
@@ -150,22 +153,61 @@ test('τα δύο αρχεία questions.json (Android και Expo) είναι �
   assert.equal(readFileSync(jsonPath, 'utf8'), readFileSync(android, 'utf8'))
 })
 
-/** Οι ενότητες της ύλης, ίδιες με το RulesTest.kt. Η Έκθεση δεν έχει βιβλίο. */
+/**
+ * Οι ενότητες της ύλης 2026-2027. Για Α΄ Λυκείου ίδιες με το RulesTest.kt, για Β΄ από τις οδηγίες διδασκαλίας
+ * και για Γ΄ από την απόφαση 90176/Δ2/06-07-2026 του Υπουργείου Παιδείας.
+ */
 const syllabus: Record<string, string> = {
   ALG: 'Ε.2 2.1 2.2 2.3 2.4 3.1 3.2 3.3 4.1 4.2 5.1 5.2 5.3 6.1 6.2 6.3',
   GEO: '2.16 3.1 3.2 3.3 3.4 3.5 3.6 3.7 3.10 3.11 3.12 3.14 3.15 3.16 3.17 3.18 4.1 4.2 4.4 4.5 4.6 4.8 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.8 5.9 5.10 5.11',
   PHYS: '1.1.1 1.1.5 1.1.6 1.1.7 1.1.8 1.1.9 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.3.1 1.3.2 1.3.3 1.3.4 1.3.5 1.3.6 1.3.7 1.3.9 2.1.1 2.1.2 2.1.3 2.1.4 2.1.5 2.1.6 2.1.8',
   CHEM: '1.1 1.2 1.3 1.5 2.1 2.2 2.3 2.4 3.3 3.5 3.6 4.1 4.2 4.3',
   ECON: '1.1 1.2.1 1.2.2 1.3 1.4 1.5 1.6 2.1 2.2 2.3 3.1 3.2 3.2.1 3.3 3.4 3.5 3.6 3.6.1 3.6.2 3.6.3 3.6.4 4.1 4.2 4.3.1 4.3.2 4.3.3 5.1 5.2 5.3 5.4 5.5 5.6 5.7 5.7.1 5.8',
+  ALG2: '1.1 2.1 2.2 3.1 3.2 3.3 3.4 3.5 4.1 4.2 4.3 4.4 5.1 5.2 5.3',
+  PHYS2: '1.1 1.2 1.3 1.4 1.5 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 2.10 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4',
+  CHEM2: '1.1 1.2 1.3 1.4 2.1 2.2 2.3 2.4 2.5 2.6 2.8 3.1 3.2 4.1 5.2',
+  MATH3: '1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 2.10 3.1 3.4 3.5 3.7',
+  CHEM3: '1.1 1.2 2.1 2.2 3.1 3.2 3.3 4.1 4.2 4.3 5.1 5.2 5.3 5.4 5.5 5.6 6.1 6.2 6.3 6.4 7.1 7.3 7.4 8.1 8.2',
+}
+
+/** Μαθήματα όπου η ενότητα γράφεται με λόγια: τι επιτρέπεται. */
+const chapters: Record<string, RegExp> = {
+  BIO: /^κεφάλαιο (1|3|9|12)$/,
+  PHYS3: /^τεύχος (Γ΄, (5\.[234]|4\.[123478]|1\.[2356]|2\.[234568]|7\.[1-7])|Β΄, (4\.([1-5]|[789]|10|11)|5\.([1-9]|14)))$/,
+  BIO3: /^τεύχος (Α΄, κεφάλαιο [1-4]|Β΄, κεφάλαιο [12456789])$/,
+  ECON3: /^κεφάλαιο ([1-5]|7|9|10)$/,
+  CS3: /^(1\.[1-4]|2\.[1-4]|3\.[1-7]|4\.1|6\.[13457]|7\.([1-9]|10)|8\.[12]|9\.[1-4]|10\.[1-6]|13\.[12]|συμπληρωματικό υλικό, ενότητα [1-5])$/,
+  JAVA: /^Java /,
+  PYTHON: /^Python /,
+  ESSAY: /^$/,
+  HIST: /./, ANC: /./, ENG: /./, LAT3: /./, HIST3: /./,
 }
 
 test('κάθε άσκηση είναι μέσα στην ύλη', () => {
   const bank = new QuestionBank(raw).fixed
   const generated = SUBJECT_IDS.flatMap((s) => generators[s].map((make) => make(seeded(1))))
   for (const q of [...bank, ...generated]) {
-    if (q.subject === 'ESSAY') assert.equal(q.section, '')
-    else if (q.subject === 'JAVA') assert.match(q.section, /^Java /)
-    else assert.ok(syllabus[q.subject].split(' ').includes(q.section), `Εκτός ύλης: ${q.subject} ${q.section} ${q.text}`)
+    const known = syllabus[q.subject]?.split(' ').includes(q.section) ?? chapters[q.subject].test(q.section)
+    assert.ok(known, `Εκτός ύλης: ${q.subject} ${q.section} ${q.text}`)
   }
   for (const s of SUBJECT_IDS) assert.ok(bank.filter((q) => q.subject === s).length >= 20, s)
+})
+
+test('κάθε μάθημα ανήκει σε μία ομάδα και έχει τάξη, πηγή και περιγραφή', () => {
+  assert.deepEqual(SUBJECT_GROUPS.flatMap((g) => g.subjects).sort(), [...SUBJECT_IDS].sort())
+  const inGrades = new Set(GRADES.flatMap((g) => g.subjects))
+  for (const s of SUBJECT_IDS) if (s !== 'JAVA' && s !== 'PYTHON') assert.ok(inGrades.has(s), s)
+  assert.equal(new Set(SUBJECT_IDS.map((s) => SUBJECTS[s].title)).size, SUBJECT_IDS.length)
+
+  const source = (subject: string, section: string) => sourceOf(new QuestionBank(raw).fixed.find((q) => q.subject === subject && q.section === section)!)
+  assert.equal(source('ALG2', '4.1'), 'Άλγεβρα Β΄ Λυκείου, ενότητα 4.1, θεωρία')
+  assert.equal(source('BIO', 'κεφάλαιο 3'), 'Βιολογία Α΄ Λυκείου, κεφάλαιο 3')
+  assert.equal(source('ENG', 'Modals'), 'Ύλη: Modals')
+  assert.equal(source('JAVA', 'Java Strings'), 'Ύλη: W3Schools, Java Strings')
+  assert.equal(source('PYTHON', 'Python Strings'), 'Ύλη: W3Schools, Python Strings')
+  assert.equal(source('ESSAY', ''), '')
+
+  assert.equal(subjectsLabel(GRADES[4].subjects), 'Β΄ Λυκείου')
+  assert.equal(subjectsLabel(['JAVA']), 'Java')
+  assert.equal(subjectsLabel(['ALG', 'GEO', 'JAVA', 'ENG']), 'Άλγεβρα Α΄, Γεωμετρία Α΄ και 2 ακόμη')
 })

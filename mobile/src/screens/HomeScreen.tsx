@@ -1,21 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useEffect, useState } from 'react'
+import { Children, useEffect, useState, type ReactNode } from 'react'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import type { Screen } from '../App'
-import { DAILY_SIZE, levelOf, streakNow, weekly, weekOf, XP, xpFor } from '../logic/progress'
-import type { Subject } from '../logic/question'
+import { DAILY_SIZE, levelOf, streakNow, weekly, weekOf, XP } from '../logic/progress'
+import { subjectsLabel } from '../logic/question'
 import {
-  askPermission, clearUnderNews, dailyDone, dueReviews, guard, lockError, lockSetup, noteDays, openAppInfo, pickApps, progress, setSubjects,
+  askPermission, clearUnderNews, dailyDone, dueReviews, guard, lockError, lockSetup, noteDays, openAppInfo, pickApps, progress,
   subjects, testOneMinute, today, underNews, type LockSetup,
 } from '../state'
-import { SubjectGrid } from '../SubjectGrid'
 import { hero, marker, radius, useColors } from '../theme'
-import { Btn, Card, Eyebrow, HeroCard, IconTile, Meter, Notice, Page, Tag, Txt, type IconName } from '../ui'
+import { Btn, Card, Eyebrow, HeroCard, IconTile, Notice, Page, Tag, Txt, type IconName } from '../ui'
 import { useTick } from '../useTick'
 
 type Go = (screen: Screen) => void
 
-/** Η αρχική οθόνη: κατάσταση, εξάσκηση και μαθήματα. */
+/** Η αρχική οθόνη: κατάσταση, τι μπορείς να λύσεις και οι ρυθμίσεις. */
 export function HomeScreen({ go }: { go: Go }) {
   useTick(1_000)
   const phase = guard().phase()
@@ -31,7 +30,10 @@ export function HomeScreen({ go }: { go: Go }) {
 
   return (
     <Page>
-      <Txt size={28} weight="bold" heading>Άσκηση πρώτα</Txt>
+      <View style={styles.top}>
+        <Txt size={28} weight="bold" heading style={{ flexShrink: 1 }}>Άσκηση πρώτα</Txt>
+        <ProgressPill go={go} />
+      </View>
       {error && <Notice tone="red" title="Το κλείδωμα έχει πρόβλημα.">{error}</Notice>}
       <Status setup={setup} go={go} />
       {phase === 'FREE' && (setup === 'permission' || setup === 'apps') &&
@@ -42,81 +44,96 @@ export function HomeScreen({ go }: { go: Go }) {
           {[`Κέρδισες ${news.days * XP.under} XP.`, ...news.badges.map((b) => `Νέο παράσημο: ${b.title}.`)].join(' ')}
         </Notice>
       )}
-      <Streak go={go} />
       <Activities go={go} />
-
-      <Subjects go={go} />
-      {phase === 'FREE' && setup === 'ready' && Platform.OS === 'ios' && <ChangeApp />}
+      <Settings canChangeApp={phase === 'FREE' && setup === 'ready' && Platform.OS === 'ios'} go={go} />
       {phase === 'FREE' && (__DEV__ || setup === 'unsupported') && <TestTools setup={setup} go={go} />}
     </Page>
   )
 }
 
-/** Σερί, επίπεδο και XP. Ανοίγει όλη την πρόοδο. */
-function Streak({ go }: { go: Go }) {
+/** Σερί και επίπεδο δίπλα στον τίτλο. Ανοίγει όλη την πρόοδο. Η κουκκίδα λέει ότι περιμένει η εβδομάδα που πέρασε. */
+function ProgressPill({ go }: { go: Go }) {
+  const c = useColors()
   const p = progress()
   const streak = streakNow(p, today())
   const level = levelOf(p.xp)
-  const from = xpFor(level)
-  const to = xpFor(level + 1)
-  const title = streak.days === 1 ? 'Σερί 1 ημέρας' : streak.days ? `Σερί ${streak.days} ημερών` : 'Ξεκίνα το σερί σου'
-  const hint = streak.doneToday ? 'Σήμερα το κράτησες' : streak.days ? 'Λύσε μία σήμερα για να μη χαθεί' : 'Μία σωστή απάντηση τη μέρα αρκεί'
+  const monday = weekOf(today())
+  const news = p.seenWeek !== monday && weekly(p, monday - 7).solved > 0
+  const days = streak.days === 1 ? 'Σερί 1 ημέρας' : `Σερί ${streak.days} ημερών`
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${hint}. Επίπεδο ${level}, ${p.xp} XP. Άνοιγμα προόδου`}
-      onPress={() => go('progress')}
-      style={({ pressed }) => pressed && { opacity: 0.7 }}
+      accessibilityLabel={`${days}, επίπεδο ${level}. Άνοιγμα προόδου${news ? '. Έτοιμη η εβδομάδα που πέρασε' : ''}`}
+      hitSlop={6}
+      onPress={() => go(news ? 'summary' : 'progress')}
+      style={({ pressed }) => [styles.pill, { backgroundColor: c.surface, borderColor: c.border }, pressed && { opacity: 0.7 }]}
     >
-      <Card style={{ gap: 14 }}>
-        <View style={styles.row}>
-          <IconTile icon={streak.doneToday ? 'flame' : 'flame-outline'} tone={streak.days ? 'yellow' : 'blue'} />
-          <View style={{ flex: 1 }}>
-            <Txt size={17} weight="semibold">{title}</Txt>
-            <Txt size={14} color="inkSoft">{hint}</Txt>
-          </View>
-          <Chevron />
-        </View>
-        <View style={{ gap: 6 }}>
-          <View style={styles.spread}>
-            <Txt size={14} weight="semibold">{`Επίπεδο ${level}`}</Txt>
-            <Txt size={14} color="inkSoft">{`${p.xp} / ${to} XP`}</Txt>
-          </View>
-          <Meter value={(p.xp - from) / (to - from)} label={`Επίπεδο ${level}`} />
-        </View>
-      </Card>
+      <Ionicons name={streak.doneToday ? 'flame' : 'flame-outline'} size={18} color={c.blue} />
+      <Txt size={15} weight="bold" maxScale={1.3}>{String(streak.days)}</Txt>
+      <View style={[styles.split, { backgroundColor: c.border }]} />
+      <Txt size={15} weight="semibold" color="inkSoft" maxScale={1.3}>{`Επ. ${level}`}</Txt>
+      {news && <View style={[styles.dot, { borderColor: c.page }]} />}
     </Pressable>
   )
 }
 
-/** Ό,τι μπορεί να λύσει ο μαθητής όποτε θέλει. */
+/** Ό,τι μπορεί να λύσει ο μαθητής όποτε θέλει, σε μία κάρτα. */
 function Activities({ go }: { go: Go }) {
-  const p = progress()
   const done = dailyDone()
   const reviews = dueReviews().length
-  const monday = weekOf(today())
-  const last = p.seenWeek === monday ? 0 : weekly(p, monday - 7).solved
+  const streak = streakNow(progress(), today())
+  const saves = streak.days > 0 && !streak.doneToday
   return (
-    <View style={{ gap: 10 }}>
-      {last > 0 && (
-        <Row icon="bar-chart" title="Η εβδομάδα που πέρασε" hint={last === 1 ? 'Έλυσες 1 άσκηση. Δες πώς πήγες' : `Έλυσες ${last} ασκήσεις. Δες πώς πήγες`} onPress={() => go('summary')} />
-      )}
+    <Rows>
       {done < DAILY_SIZE ? (
         <Row
           icon="trophy" title="Πρόκληση ημέρας" badge={done ? `${done}/${DAILY_SIZE}` : 'x2 XP'}
-          hint={done ? 'Συνέχισε από εκεί που σταμάτησες' : `${DAILY_SIZE} ασκήσεις με διπλά XP`} onPress={() => go('daily')}
+          hint={done ? 'Συνέχισε από εκεί που σταμάτησες' : saves ? 'Κράτα και το σερί σου' : `${DAILY_SIZE} ασκήσεις με διπλά XP`}
+          onPress={() => go('daily')}
         />
       ) : (
         <Row icon="checkmark" tone="green" title="Πρόκληση ημέρας" hint="Έγινε! Αύριο έχει καινούργια" />
       )}
-      {reviews > 0 && (
-        <Row
-          icon="refresh" title="Ξαναδοκίμασε τα λάθη σου" badge={String(reviews)}
-          hint={`+${XP.first + XP.review} XP για κάθε σωστή με την πρώτη`} onPress={() => go('review')}
-        />
-      )}
-      <Row icon="school" title="Εξάσκηση" hint="Λύσε όσες θέλεις, χωρίς κλείδωμα" onPress={() => go('practice')} />
-    </View>
+      {reviews > 0 && <Row icon="refresh" title="Τα λάθη σου" badge={String(reviews)} hint="Ξαναδοκίμασέ τα για έξτρα XP" onPress={() => go('review')} />}
+      <Row icon="school" title="Εξάσκηση" hint="Όσες θέλεις, χωρίς κλείδωμα" onPress={() => go('practice')} />
+    </Rows>
+  )
+}
+
+/** Μαθήματα και, στο iPhone, ποια εφαρμογή μετράει. */
+function Settings({ canChangeApp, go }: { canChangeApp: boolean; go: Go }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <>
+      <Rows>
+        <Row icon="book" title="Μαθήματα" hint={subjectsLabel(subjects())} onPress={() => go('setup')} />
+        {canChangeApp && (
+          <Row
+            icon="phone-portrait" title="Εφαρμογή που μετράει" hint="Άλλαξε την επιλογή σου"
+            onPress={() => {
+              setFailed(false)
+              pickApps().catch((error) => {
+                console.warn('Screen Time', error)
+                setFailed(true)
+              })
+            }}
+          />
+        )}
+      </Rows>
+      {failed && <Notice tone="red" title="Η επιλογή δεν αποθηκεύτηκε.">Δοκίμασε ξανά.</Notice>}
+    </>
+  )
+}
+
+/** Γραμμές σε μία κάρτα, με λεπτή γραμμή ανάμεσα. */
+function Rows({ children }: { children: ReactNode }) {
+  const c = useColors()
+  return (
+    <Card style={{ paddingVertical: 4 }}>
+      {Children.toArray(children).map((row, i) => (
+        <View key={i} style={i > 0 && { borderTopWidth: 1, borderTopColor: c.border }}>{row}</View>
+      ))}
+    </Card>
   )
 }
 
@@ -131,6 +148,7 @@ interface RowProps {
 }
 
 function Row({ icon, tone, title, hint, badge, onPress }: RowProps) {
+  const c = useColors()
   return (
     <Pressable
       accessible
@@ -138,27 +156,21 @@ function Row({ icon, tone, title, hint, badge, onPress }: RowProps) {
       accessibilityLabel={[title, badge, hint].filter(Boolean).join('. ')}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => pressed && { opacity: 0.7 }}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
     >
-      <Card style={styles.row}>
-        <IconTile icon={icon} tone={tone} />
-        <View style={{ flex: 1 }}>
-          <Txt size={17} weight="semibold">{title}</Txt>
-          <Txt size={14} color="inkSoft">{hint}</Txt>
+      <IconTile icon={icon} tone={tone} size={40} />
+      <View style={{ flex: 1 }}>
+        <Txt weight="semibold">{title}</Txt>
+        <Txt size={14} color="inkSoft">{hint}</Txt>
+      </View>
+      {badge && (
+        <View style={styles.badge}>
+          <Txt size={13} weight="bold" color={marker.ink} maxScale={1.3}>{badge}</Txt>
         </View>
-        {badge && (
-          <View style={styles.badge}>
-            <Txt size={13} weight="bold" color={marker.ink} maxScale={1.3}>{badge}</Txt>
-          </View>
-        )}
-        {onPress && <Chevron />}
-      </Card>
+      )}
+      {onPress && <Ionicons name="chevron-forward" size={20} color={c.inkSoft} />}
     </Pressable>
   )
-}
-
-function Chevron() {
-  return <Ionicons name="chevron-forward" size={20} color={useColors().inkSoft} />
 }
 
 /** Η μεγάλη κάρτα: τι συμβαίνει τώρα και τι μπορείς να κάνεις. */
@@ -191,7 +203,7 @@ function Status({ setup, go }: { setup: LockSetup; go: Go }) {
   return (
     <HeroCard>
       <Tag>{tag}</Tag>
-      <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>30 λεπτά TikTok, μετά μία άσκηση</Txt>
+      <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>Μία άσκηση κάθε 30 λεπτά</Txt>
       <View style={styles.rules}>
         <Rule icon="checkmark-circle" text="Σωστή απάντηση: άλλα 30 λεπτά" />
         <Rule icon="lock-closed" text="Δύο λάθη: κλειδώνει για 1 ώρα" />
@@ -288,58 +300,6 @@ function Step({ done, now, title, hint }: { done: boolean; now: boolean; title: 
   )
 }
 
-function Subjects({ go }: { go: Go }) {
-  const c = useColors()
-  const [on, setOn] = useState(subjects)
-  const [last, setLast] = useState(false)
-
-  function change(next: Subject[]) {
-    setLast(next.length === 0)
-    if (next.length === 0) return // μένει πάντα τουλάχιστον ένα
-    setSubjects(next)
-    setOn(next)
-  }
-
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={styles.heading}>
-        <Eyebrow>Μαθήματα</Eyebrow>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Επιλογή με τάξη"
-          onPress={() => go('setup')}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
-        >
-          <Txt size={15} weight="semibold" color="blue" maxScale={1.4}>Επιλογή με τάξη</Txt>
-          <Ionicons name="chevron-forward" size={16} color={c.blue} />
-        </Pressable>
-      </View>
-      <SubjectGrid on={on} onChange={change} />
-      {last && <Notice tone="blue" title="Χρειάζεται τουλάχιστον ένα μάθημα." />}
-    </View>
-  )
-}
-
-function ChangeApp() {
-  const [failed, setFailed] = useState(false)
-  return (
-    <>
-      <Btn
-        kind="secondary"
-        title="Άλλαξε εφαρμογή"
-        onPress={() => {
-          setFailed(false)
-          pickApps().catch((error) => {
-            console.warn('Screen Time', error)
-            setFailed(true)
-          })
-        }}
-      />
-      {failed && <Notice tone="red" title="Η επιλογή δεν αποθηκεύτηκε.">Δοκίμασε ξανά.</Notice>}
-    </>
-  )
-}
-
 /** Συντομεύσεις που δεν υπάρχουν στην τελική έκδοση για iPhone. */
 function TestTools({ setup, go }: { setup: LockSetup; go: Go }) {
   return (
@@ -363,10 +323,11 @@ const styles = StyleSheet.create({
   heroText: { marginTop: 6, marginBottom: 20 },
   rules: { gap: 8, marginTop: 14 },
   rule: { flexDirection: 'row', gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  spread: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14 },
+  split: { width: 1, height: 16, marginHorizontal: 2 },
+  dot: { position: 'absolute', top: -3, right: 2, width: 14, height: 14, borderRadius: 7, borderWidth: 2, backgroundColor: marker.fill },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   badge: { backgroundColor: marker.fill, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   step: { flexDirection: 'row', gap: 12 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44 },
 })
