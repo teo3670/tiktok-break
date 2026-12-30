@@ -34,7 +34,7 @@ export function HomeScreen({ go }: { go: Go }) {
     <Page
       bar={
         <>
-          <Txt size={18} weight="bold" maxScale={1.3} style={{ flexShrink: 1 }}>Άσκηση πρώτα</Txt>
+          <Txt size={18} weight="bold" maxScale={1.3} style={{ flexShrink: 1 }}>Σκρολόμετρο</Txt>
           <Streak go={go} />
         </>
       }
@@ -103,7 +103,7 @@ function Activities({ go }: { go: Go }) {
   )
 }
 
-/** Μαθήματα και, στο iPhone, ποιες εφαρμογές μετράνε. */
+/** Μαθήματα, στο iPhone ποιες εφαρμογές μετράνε, και η πολιτική απορρήτου. */
 function Settings({ canChangeApp, go }: { canChangeApp: boolean; go: Go }) {
   const [failed, setFailed] = useState(false)
   const count = canChangeApp ? selectedApps() : 0
@@ -124,6 +124,7 @@ function Settings({ canChangeApp, go }: { canChangeApp: boolean; go: Go }) {
             }}
           />
         )}
+        <Row title="Απόρρητο" hint="Τι μένει στο κινητό σου και επικοινωνία" onPress={() => go('privacy')} />
       </Rows>
       {failed && <Notice tone="red" title="Η επιλογή δεν αποθηκεύτηκε.">Δοκίμασε ξανά.</Notice>}
     </>
@@ -240,7 +241,7 @@ function AndroidStep() {
     <Card style={{ gap: 14 }}>
       <Label>Ενεργοποίηση</Label>
       <Step
-        done={false} now title="Άναψε την «Άσκηση πρώτα»"
+        done={false} now title="Άναψε το «Σκρολόμετρο»"
         hint="Στις ρυθμίσεις προσβασιμότητας, συχνά μέσα στις «Εγκατεστημένες εφαρμογές»."
       />
       {/* Το ζητά το Google Play: τι βλέπει η άδεια και γιατί, πριν συμφωνήσει ο χρήστης. */}

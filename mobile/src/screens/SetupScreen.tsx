@@ -19,7 +19,7 @@ export function SetupScreen({ done }: { done: () => void }) {
 
   return (
     <Page
-      bar={<Txt size={18} weight="bold" maxScale={1.3}>{again ? 'Μαθήματα' : 'Άσκηση πρώτα'}</Txt>}
+      bar={<Txt size={18} weight="bold" maxScale={1.3}>{again ? 'Μαθήματα' : 'Σκρολόμετρο'}</Txt>}
       top={
         <>
           <Poster max={72} label="Τι να σε ρωτάμε;" lines={[{ text: 'Τι να σε' }, { text: 'ρωτάμε', outline: true }]} />
@@ -64,28 +64,26 @@ const MODES = [['grade', 'Με την τάξη μου'], ['subjects', 'Διαλ�
 
 function GradeRow({ grade, picked, onPress }: { grade: Grade; picked: boolean; onPress: () => void }) {
   const c = useColors()
-  const empty = grade.subjects.length === 0
-  const about = empty ? 'Δεν έχει ακόμη ερωτήσεις' : grade.subjects.map(shortTitle).join(', ')
+  const about = grade.subjects.map(shortTitle).join(', ')
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={`${grade.title}. ${about}`}
-      accessibilityState={{ checked: picked, disabled: empty }}
-      disabled={empty}
+      accessibilityState={{ checked: picked }}
       onPress={() => {
         void Haptics.selectionAsync()
         onPress()
       }}
       style={({ pressed }) => [
         styles.grade,
-        { backgroundColor: empty ? 'transparent' : c.surface, borderColor: picked ? c.accent : c.edge, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: c.surface, borderColor: picked ? c.accent : c.edge, opacity: pressed ? 0.7 : 1 },
       ]}
     >
       <View style={{ flex: 1 }}>
-        <Txt size={17} weight="semibold" color={empty ? 'inkSoft' : 'ink'}>{grade.title}</Txt>
+        <Txt size={17} weight="semibold">{grade.title}</Txt>
         <Txt size={14} color="inkSoft">{about}</Txt>
       </View>
-      {!empty && <Ionicons name={picked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={picked ? c.accent : c.edge} />}
+      <Ionicons name={picked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={picked ? c.accent : c.edge} />
     </Pressable>
   )
 }

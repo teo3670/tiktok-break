@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Holo } from './Holo'
 import { HomeScreen } from './screens/HomeScreen'
 import { LockScreen } from './screens/LockScreen'
+import { PrivacyScreen } from './screens/PrivacyScreen'
 import { ProgressScreen } from './screens/ProgressScreen'
 import { QuizScreen } from './screens/QuizScreen'
 import { SetupScreen } from './screens/SetupScreen'
@@ -16,7 +17,7 @@ import { loadStorage } from './storage'
 import { fonts, useColors } from './theme'
 
 /** Το summary είναι η πρόοδος, ανοιχτή στην προηγούμενη εβδομάδα. */
-export type Screen = 'home' | 'setup' | 'lock' | 'progress' | 'summary' | Mode
+export type Screen = 'home' | 'setup' | 'lock' | 'progress' | 'summary' | 'privacy' | Mode
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ ...fonts, ...Ionicons.font })
@@ -83,6 +84,7 @@ export default function App() {
           <QuizScreen key={screen + quizKey} mode={screen} go={go} />
         )}
         {(screen === 'progress' || screen === 'summary') && <ProgressScreen lastWeek={screen === 'summary'} go={go} />}
+        {screen === 'privacy' && <PrivacyScreen go={go} />}
         {screen === 'lock' && <LockScreen go={go} />}
       </View>
     </SafeAreaProvider>
