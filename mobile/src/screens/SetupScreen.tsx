@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { gradeOf, GRADES, shortTitle, type Grade, type Subject } from '../logic/question'
 import { finishSetup, isSetUp, subjects } from '../state'
 import { SubjectGrid } from '../SubjectGrid'
+import { Poster, Ribbons, type Ribbon } from '../poster'
 import { radius, useColors } from '../theme'
 import { Btn, Page, Tabs, Txt } from '../ui'
 
@@ -18,6 +19,14 @@ export function SetupScreen({ done }: { done: () => void }) {
 
   return (
     <Page
+      bar={<Txt size={18} weight="bold" maxScale={1.3}>{again ? 'Μαθήματα' : 'Άσκηση πρώτα'}</Txt>}
+      top={
+        <>
+          <Poster max={72} label="Τι να σε ρωτάμε;" lines={[{ text: 'Τι να σε' }, { text: 'ρωτάμε', outline: true }]} />
+          {!again && <Ribbons bands={WELCOME} />}
+          <Txt size={17} color="inkSoft">Διάλεξε την τάξη σου ή μόνο τα μαθήματα που θέλεις. Το αλλάζεις όποτε θέλεις.</Txt>
+        </>
+      }
       footer={
         <>
           <Btn
@@ -32,11 +41,6 @@ export function SetupScreen({ done }: { done: () => void }) {
         </>
       }
     >
-      <View style={{ gap: 6 }}>
-        <Txt size={28} weight="bold" heading>Τι να σε ρωτάμε;</Txt>
-        <Txt color="inkSoft">Διάλεξε την τάξη σου ή μόνο τα μαθήματα που θέλεις. Το αλλάζεις όποτε θέλεις.</Txt>
-      </View>
-
       <Tabs tabs={MODES} value={mode} onChange={setMode} />
 
       {mode === 'grade' ? (
@@ -49,6 +53,12 @@ export function SetupScreen({ done }: { done: () => void }) {
     </Page>
   )
 }
+
+/** Μόνο την πρώτη φορά: τι κάνει η εφαρμογή, με δυο λόγια. */
+const WELCOME: readonly Ribbon[] = [
+  { words: ['ΠΡΩΤΑ ΑΣΚΗΣΗ', 'ΜΕΤΑ TIKTOK'], look: 'gold', tilt: -3 },
+  { words: ['30 ΛΕΠΤΑ', '2 ΕΥΚΑΙΡΙΕΣ', '1 ΩΡΑ ΚΛΕΙΔΩΜΑ', 'ΞΑΝΑ'], look: 'teal', tilt: 2, reverse: true },
+]
 
 const MODES = [['grade', 'Με την τάξη μου'], ['subjects', 'Διαλέγω μαθήματα']] as const
 
@@ -68,14 +78,14 @@ function GradeRow({ grade, picked, onPress }: { grade: Grade; picked: boolean; o
       }}
       style={({ pressed }) => [
         styles.grade,
-        { backgroundColor: empty ? 'transparent' : c.surface, borderColor: picked ? c.blue : c.border, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: empty ? 'transparent' : c.surface, borderColor: picked ? c.accent : c.edge, opacity: pressed ? 0.7 : 1 },
       ]}
     >
       <View style={{ flex: 1 }}>
         <Txt size={17} weight="semibold" color={empty ? 'inkSoft' : 'ink'}>{grade.title}</Txt>
         <Txt size={14} color="inkSoft">{about}</Txt>
       </View>
-      {!empty && <Ionicons name={picked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={picked ? c.blue : c.edge} />}
+      {!empty && <Ionicons name={picked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={picked ? c.accent : c.edge} />}
     </Pressable>
   )
 }

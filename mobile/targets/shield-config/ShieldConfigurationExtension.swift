@@ -33,16 +33,16 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
   }
 
   private func screen(_ title: String, _ subtitle: String, button: String, other: String? = nil) -> ShieldConfiguration {
-    let cover = UIColor(red: 0x1B / 255, green: 0x47 / 255, blue: 0x90 / 255, alpha: 1)
+    let cover = UIColor(red: 0x18 / 255, green: 0x73 / 255, blue: 0x84 / 255, alpha: 1)
     return ShieldConfiguration(
-      // Χωρίς σκούρο blur το iOS ξασπρίζει το μπλε και τα λευκά γράμματα δεν διαβάζονται.
+      // Χωρίς σκούρο blur το iOS ξασπρίζει το χρώμα και τα λευκά γράμματα δεν διαβάζονται.
       backgroundBlurStyle: .systemThickMaterialDark,
       backgroundColor: cover,
       icon: UIImage(systemName: "book.closed.fill")?.withTintColor(.white, renderingMode: .alwaysOriginal),
       title: .init(text: title, color: .white),
       subtitle: .init(text: subtitle, color: .white),
       primaryButtonLabel: .init(text: button, color: .white),
-      primaryButtonBackgroundColor: UIColor(red: 0x1D / 255, green: 0x4F / 255, blue: 0xA8 / 255, alpha: 1),
+      primaryButtonBackgroundColor: UIColor(red: 0x12 / 255, green: 0x32 / 255, blue: 0x60 / 255, alpha: 1),
       secondaryButtonLabel: other.map { .init(text: $0, color: .white) })
   }
 }

@@ -8,8 +8,10 @@ import {
   askPermission, clearUnderNews, dailyDone, dueReviews, guard, lockError, lockSetup, noteDays, openAppInfo, pickApps, progress,
   selectedApps, subjects, testOneMinute, today, underNews, type LockSetup,
 } from '../state'
-import { hero, marker, radius, useColors } from '../theme'
-import { Btn, Card, Eyebrow, HeroCard, IconTile, Notice, Page, Tag, Txt, type IconName } from '../ui'
+import { LevelRoad } from '../LevelRoad'
+import { caps, Poster } from '../poster'
+import { marker, radius, useColors } from '../theme'
+import { Btn, Card, Label, Notice, Page, Tag, Txt } from '../ui'
 import { useTick } from '../useTick'
 
 type Go = (screen: Screen) => void
@@ -29,18 +31,21 @@ export function HomeScreen({ go }: { go: Go }) {
   }, [setup])
 
   return (
-    <Page>
-      <View style={styles.top}>
-        <Txt size={28} weight="bold" heading style={{ flexShrink: 1 }}>Άσκηση πρώτα</Txt>
-        <ProgressPill go={go} />
-      </View>
+    <Page
+      bar={
+        <>
+          <Txt size={18} weight="bold" maxScale={1.3} style={{ flexShrink: 1 }}>Άσκηση πρώτα</Txt>
+          <Streak go={go} />
+        </>
+      }
+      top={<Status setup={setup} go={go} />}
+    >
       {error && <Notice tone="red" title="Το κλείδωμα έχει πρόβλημα.">{error}</Notice>}
-      <Status setup={setup} go={go} />
       {phase === 'FREE' && (setup === 'permission' || setup === 'apps') &&
         (Platform.OS === 'android' ? <AndroidStep /> : <Steps setup={setup} />)}
 
       {news && (
-        <Notice tone="blue" title={news.days === 1 ? 'Έμεινες μία μέρα κάτω από το όριο!' : `Έμεινες ${news.days} μέρες κάτω από το όριο!`}>
+        <Notice tone="accent" title={news.days === 1 ? 'Έμεινες μία μέρα κάτω από το όριο!' : `Έμεινες ${news.days} μέρες κάτω από το όριο!`}>
           {[`Κέρδισες ${news.days * XP.under} XP.`, ...news.badges.map((b) => `Νέο παράσημο: ${b.title}.`)].join(' ')}
         </Notice>
       )}
@@ -51,33 +56,31 @@ export function HomeScreen({ go }: { go: Go }) {
   )
 }
 
-/** Σερί και επίπεδο δίπλα στον τίτλο. Ανοίγει όλη την πρόοδο. Η κουκκίδα λέει ότι περιμένει η εβδομάδα που πέρασε. */
-function ProgressPill({ go }: { go: Go }) {
+/** Το σερί, πάνω δεξιά. Ανοίγει όλη την πρόοδο. Η κουκκίδα λέει ότι περιμένει η εβδομάδα που πέρασε. */
+function Streak({ go }: { go: Go }) {
   const c = useColors()
   const p = progress()
   const streak = streakNow(p, today())
-  const level = levelOf(p.xp)
   const monday = weekOf(today())
   const news = p.seenWeek !== monday && weekly(p, monday - 7).solved > 0
   const days = streak.days === 1 ? 'Σερί 1 ημέρας' : `Σερί ${streak.days} ημερών`
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${days}, επίπεδο ${level}. Άνοιγμα προόδου${news ? '. Έτοιμη η εβδομάδα που πέρασε' : ''}`}
+      accessibilityLabel={`${days}, επίπεδο ${levelOf(p.xp)}. Άνοιγμα προόδου${news ? '. Έτοιμη η εβδομάδα που πέρασε' : ''}`}
       hitSlop={6}
       onPress={() => go(news ? 'summary' : 'progress')}
-      style={({ pressed }) => [styles.pill, { backgroundColor: c.surface, borderColor: c.border }, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.pill, pressed && { opacity: 0.6 }]}
     >
-      <Ionicons name={streak.doneToday ? 'flame' : 'flame-outline'} size={18} color={c.blue} />
-      <Txt size={15} weight="bold" maxScale={1.3}>{String(streak.days)}</Txt>
-      <View style={[styles.split, { backgroundColor: c.border }]} />
-      <Txt size={15} weight="semibold" color="inkSoft" maxScale={1.3}>{`Επ. ${level}`}</Txt>
-      {news && <View style={[styles.dot, { borderColor: c.page }]} />}
+      <Ionicons name={streak.doneToday ? 'flame' : 'flame-outline'} size={18} color={streak.doneToday ? c.gold : c.ink} />
+      <Txt size={15} weight="semibold" maxScale={1.3}>{days}</Txt>
+      <Ionicons name="chevron-forward" size={16} color={c.ink} />
+      {news && <View style={styles.dot} />}
     </Pressable>
   )
 }
 
-/** Ό,τι μπορεί να λύσει ο μαθητής όποτε θέλει, σε μία κάρτα. */
+/** Ό,τι μπορεί να λύσει ο μαθητής όποτε θέλει, σαν περιεχόμενα με μεγάλα γράμματα. */
 function Activities({ go }: { go: Go }) {
   const done = dailyDone()
   const reviews = dueReviews().length
@@ -87,15 +90,15 @@ function Activities({ go }: { go: Go }) {
     <Rows>
       {done < DAILY_SIZE ? (
         <Row
-          icon="trophy" title="Πρόκληση ημέρας" badge={done ? `${done}/${DAILY_SIZE}` : 'x2 XP'}
-          hint={done ? 'Συνέχισε από εκεί που σταμάτησες' : saves ? 'Κράτα και το σερί σου' : `${DAILY_SIZE} ασκήσεις με διπλά XP`}
+          big title="Πρόκληση" badge={done ? `${done}/${DAILY_SIZE}` : 'x2 XP'}
+          hint={done ? 'Συνέχισε από εκεί που σταμάτησες' : saves ? 'Μία σωστή κρατά και το σερί σου' : `${DAILY_SIZE} ασκήσεις τη μέρα με διπλά XP`}
           onPress={() => go('daily')}
         />
       ) : (
-        <Row icon="checkmark" tone="green" title="Πρόκληση ημέρας" hint="Έγινε! Αύριο έχει καινούργια" />
+        <Row big title="Πρόκληση" hint="Έγινε! Αύριο έχει καινούργια" />
       )}
-      {reviews > 0 && <Row icon="refresh" title="Τα λάθη σου" badge={String(reviews)} hint="Ξαναδοκίμασέ τα για έξτρα XP" onPress={() => go('review')} />}
-      <Row icon="school" title="Εξάσκηση" hint="Όσες θέλεις, χωρίς κλείδωμα" onPress={() => go('practice')} />
+      {reviews > 0 && <Row big title="Λάθη" badge={String(reviews)} hint="Ξαναδοκίμασέ τα για έξτρα XP" onPress={() => go('review')} />}
+      <Row big title="Εξάσκηση" hint="Όσες θέλεις, χωρίς κλείδωμα" onPress={() => go('practice')} />
     </Rows>
   )
 }
@@ -107,10 +110,10 @@ function Settings({ canChangeApp, go }: { canChangeApp: boolean; go: Go }) {
   return (
     <>
       <Rows>
-        <Row icon="book" title="Μαθήματα" hint={subjectsLabel(subjects())} onPress={() => go('setup')} />
+        <Row title="Μαθήματα" hint={subjectsLabel(subjects())} onPress={() => go('setup')} />
         {canChangeApp && (
           <Row
-            icon="phone-portrait" title="Εφαρμογές που μετράνε"
+            title="Εφαρμογές που μετράνε"
             hint={count === 1 ? 'Μόνο μία. Βάλε TikTok και Instagram μαζί' : count ? `${count} εφαρμογές στο ίδιο μισάωρο` : 'Άλλαξε την επιλογή σου'}
             onPress={() => {
               setFailed(false)
@@ -127,21 +130,21 @@ function Settings({ canChangeApp, go }: { canChangeApp: boolean; go: Go }) {
   )
 }
 
-/** Γραμμές σε μία κάρτα, με λεπτή γραμμή ανάμεσα. */
+/** Γραμμές με λεπτή γραμμή ανάμεσα, κατευθείαν πάνω στο χαρτί. */
 function Rows({ children }: { children: ReactNode }) {
   const c = useColors()
   return (
-    <Card style={{ paddingVertical: 4 }}>
+    <View>
       {Children.toArray(children).map((row, i) => (
-        <View key={i} style={i > 0 && { borderTopWidth: 1, borderTopColor: c.border }}>{row}</View>
+        <View key={i} style={i > 0 && { borderTopWidth: 1, borderTopColor: c.track }}>{row}</View>
       ))}
-    </Card>
+    </View>
   )
 }
 
 interface RowProps {
-  icon: IconName
-  tone?: 'blue' | 'green'
+  /** Με τα γράμματα της αφίσας. */
+  big?: boolean
   title: string
   hint: string
   badge?: string
@@ -149,7 +152,7 @@ interface RowProps {
   onPress?: () => void
 }
 
-function Row({ icon, tone, title, hint, badge, onPress }: RowProps) {
+function Row({ big, title, hint, badge, onPress }: RowProps) {
   const c = useColors()
   return (
     <Pressable
@@ -158,69 +161,74 @@ function Row({ icon, tone, title, hint, badge, onPress }: RowProps) {
       accessibilityLabel={[title, badge, hint].filter(Boolean).join('. ')}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.5 }]}
     >
-      <IconTile icon={icon} tone={tone} size={40} />
-      <View style={{ flex: 1 }}>
-        <Txt weight="semibold">{title}</Txt>
-        <Txt size={14} color="inkSoft">{hint}</Txt>
-      </View>
-      {badge && (
-        <View style={styles.badge}>
-          <Txt size={13} weight="bold" color={marker.ink} maxScale={1.3}>{badge}</Txt>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={styles.title}>
+          <Txt size={big ? 28 : 17} weight={big ? 'poster' : 'semibold'} color={onPress ? 'ink' : 'inkSoft'} maxScale={big ? 1.3 : 2} style={big && styles.big}>
+            {big ? caps(title) : title}
+          </Txt>
+          {badge && (
+            <View style={styles.badge}>
+              <Txt size={14} weight="bold" color={marker.ink} maxScale={1.3}>{badge}</Txt>
+            </View>
+          )}
         </View>
-      )}
-      {onPress && <Ionicons name="chevron-forward" size={20} color={c.inkSoft} />}
+        <Txt size={15} color="inkSoft">{hint}</Txt>
+      </View>
+      {onPress ? <Ionicons name="chevron-forward" size={big ? 28 : 20} color={c.accent} /> : <Ionicons name="checkmark-circle" size={28} color={c.green} />}
     </Pressable>
   )
 }
 
-/** Η μεγάλη κάρτα: τι συμβαίνει τώρα και τι μπορείς να κάνεις. */
+/** Το πάνω μέρος: τι συμβαίνει τώρα και τι μπορείς να κάνεις. */
 function Status({ setup, go }: { setup: LockSetup; go: Go }) {
+  const c = useColors()
   const phase = guard().phase()
   if (phase === 'QUIZ') {
     return (
-      <HeroCard>
+      <>
         <Tag>Σε περιμένει άσκηση</Tag>
-        <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>Λύσε μία και συνεχίζεις</Txt>
-        <Txt color={hero.soft} style={styles.heroText}>Μια σωστή απάντηση σου δίνει άλλα 30 λεπτά.</Txt>
-        <Btn kind="light" title="Λύσε την άσκηση" onPress={() => go('quiz')} />
-      </HeroCard>
+        <Poster label="Λύσε μία και συνεχίζεις" lines={[{ text: 'Λύσε μία' }, { text: 'και συνεχίζεις', outline: true }]} />
+        <Txt size={17} color="inkSoft">Μια σωστή απάντηση σου δίνει άλλα 30 λεπτά.</Txt>
+        <Btn title="Λύσε την άσκηση" onPress={() => go('quiz')} />
+      </>
     )
   }
   if (phase === 'LOCKED') {
     const minutes = Math.ceil(guard().lockLeftMs() / 60_000)
+    const time = minutes === 1 ? '1 λεπτό' : `${minutes} λεπτά`
+    const word = minutes === 1 ? 'Μένει' : 'Μένουν'
     return (
-      <HeroCard>
+      <>
         <Tag>Κλειδωμένο</Tag>
-        <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>
-          {minutes === 1 ? 'Μένει 1 λεπτό' : `Μένουν ${minutes} λεπτά`}
-        </Txt>
-        <Txt color={hero.soft} style={styles.heroText}>Οι εφαρμογές ξεκλειδώνουν μόνες τους όταν τελειώσει ο χρόνος.</Txt>
-        <Btn kind="light" title="Δες τον χρόνο" onPress={() => go('lock')} />
-      </HeroCard>
+        <Poster label={`${word} ${time}`} max={72} lines={[{ text: word, outline: true }, { text: time }]} />
+        <Txt size={17} color="inkSoft">Οι εφαρμογές ξεκλειδώνουν μόνες τους όταν τελειώσει ο χρόνος.</Txt>
+        <Btn title="Δες τον χρόνο" onPress={() => go('lock')} />
+      </>
     )
   }
   const tag = { ready: 'Μετράει', unsupported: 'Δοκιμαστική έκδοση', permission: 'Δεν μετράει ακόμη', apps: 'Δεν μετράει ακόμη' }[setup]
   return (
-    <HeroCard>
+    <>
       <Tag>{tag}</Tag>
-      <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>Μία άσκηση κάθε 30 λεπτά</Txt>
-      <View style={styles.rules}>
-        {Platform.OS === 'android' && <Rule icon="time" text="TikTok και Instagram μετράνε μαζί" />}
-        <Rule icon="checkmark-circle" text="Σωστή απάντηση: άλλα 30 λεπτά" />
-        <Rule icon="lock-closed" text="Δύο λάθη: κλειδώνει για 1 ώρα" />
-        {setup === 'unsupported' && <Rule icon="information-circle" text="Εδώ δεν μετράει ούτε κλειδώνει εφαρμογές" />}
+      <Poster label="Μία άσκηση κάθε 30 λεπτά" lines={[{ text: 'Μία άσκηση' }, { text: 'κάθε 30 λεπτά', outline: true }]} />
+      <View style={[styles.rules, { borderTopColor: c.track }]}>
+        <Rule title="Σωστή απάντηση" text="Άλλα 30 λεπτά" />
+        <Rule title="Δύο λάθη" text="Κλείδωμα 1 ώρα" />
       </View>
-    </HeroCard>
+      {Platform.OS === 'android' && <Txt size={15} color="inkSoft">TikTok και Instagram μετράνε μαζί.</Txt>}
+      {setup === 'unsupported' && <Txt size={15} color="inkSoft">Εδώ δεν μετράει ούτε κλειδώνει εφαρμογές.</Txt>}
+      {(setup === 'ready' || setup === 'unsupported') && <LevelRoad />}
+    </>
   )
 }
 
-function Rule({ icon, text }: { icon: IconName; text: string }) {
+function Rule({ title, text }: { title: string; text: string }) {
   return (
-    <View style={styles.rule} accessible accessibilityLabel={text}>
-      <Ionicons name={icon} size={20} color={hero.on} />
-      <Txt color={hero.on} style={{ flex: 1 }}>{text}</Txt>
+    <View style={{ flex: 1 }} accessible accessibilityLabel={`${title}: ${text}`}>
+      <Txt size={14} color="inkSoft">{title}</Txt>
+      <Txt size={18} weight="semibold">{text}</Txt>
     </View>
   )
 }
@@ -230,13 +238,13 @@ function AndroidStep() {
   const [failed, setFailed] = useState(false)
   return (
     <Card style={{ gap: 14 }}>
-      <Eyebrow>Ενεργοποίηση</Eyebrow>
+      <Label>Ενεργοποίηση</Label>
       <Step
         done={false} now title="Άναψε την «Άσκηση πρώτα»"
         hint="Στις ρυθμίσεις προσβασιμότητας, συχνά μέσα στις «Εγκατεστημένες εφαρμογές»."
       />
       {/* Το ζητά το Google Play: τι βλέπει η άδεια και γιατί, πριν συμφωνήσει ο χρήστης. */}
-      <Notice tone="blue" title="Γιατί ζητάει την Προσβασιμότητα">
+      <Notice tone="accent" title="Γιατί ζητάει την Προσβασιμότητα">
         Η εφαρμογή χρησιμοποιεί την υπηρεσία Προσβασιμότητας για να βλέπει ποια εφαρμογή είναι ανοιχτή. Έτσι μετράει τον χρόνο σου στο TikTok και το Instagram και τα κλειδώνει. Δεν διαβάζει τι γράφει η οθόνη. Ο χρόνος μένει στο κινητό σου και δεν στέλνεται πουθενά.
       </Notice>
       <Btn
@@ -279,7 +287,7 @@ function Steps({ setup }: { setup: 'permission' | 'apps' }) {
 
   return (
     <Card style={{ gap: 14 }}>
-      <Eyebrow>{first ? 'Βήμα 1 από 2' : 'Βήμα 2 από 2'}</Eyebrow>
+      <Label>{first ? 'Βήμα 1 από 2' : 'Βήμα 2 από 2'}</Label>
       <Step done={!first} now={first} title="Δώσε άδεια" hint="Για τον Χρόνο επί οθόνης, ώστε να μετράει και να κλειδώνει." />
       <Step done={false} now={!first} title="Διάλεξε TikTok και Instagram" hint="Από τη λίστα του iPhone. Μετράνε μαζί στο ίδιο μισάωρο." />
       <Btn title={first ? 'Δώσε άδεια' : 'Διάλεξε εφαρμογές'} onPress={() => run(first ? askPermission : pickApps)} />
@@ -294,7 +302,7 @@ function Step({ done, now, title, hint }: { done: boolean; now: boolean; title: 
   const c = useColors()
   return (
     <View style={styles.step} accessible accessibilityLabel={done ? `${title}, έγινε` : `${title}. ${hint}`}>
-      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={done ? c.green : now ? c.blue : c.edge} />
+      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={done ? c.green : now ? c.accent : c.edge} />
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold" color={done ? 'inkSoft' : 'ink'}>{title}</Txt>
         {!done && <Txt size={14} color="inkSoft">{hint}</Txt>}
@@ -307,7 +315,7 @@ function Step({ done, now, title, hint }: { done: boolean; now: boolean; title: 
 function TestTools({ setup, go }: { setup: LockSetup; go: Go }) {
   return (
     <View style={{ gap: 10, marginTop: 8 }}>
-      <Eyebrow>Για δοκιμή</Eyebrow>
+      <Label>Για δοκιμή</Label>
       {setup === 'ready' && <Btn kind="secondary" title="Άσκηση μετά από 1 λεπτό χρήσης" onPress={testOneMinute} />}
       <Btn
         kind="secondary"
@@ -322,15 +330,12 @@ function TestTools({ setup, go }: { setup: LockSetup; go: Go }) {
 }
 
 const styles = StyleSheet.create({
-  heroTitle: { marginTop: 14 },
-  heroText: { marginTop: 6, marginBottom: 20 },
-  rules: { gap: 8, marginTop: 14 },
-  rule: { flexDirection: 'row', gap: 10 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14 },
-  split: { width: 1, height: 16, marginHorizontal: 2 },
-  dot: { position: 'absolute', top: -3, right: 2, width: 14, height: 14, borderRadius: 7, borderWidth: 2, backgroundColor: marker.fill },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
-  badge: { backgroundColor: marker.fill, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  rules: { flexDirection: 'row', gap: 16, borderTopWidth: 1, paddingTop: 12 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  dot: { position: 'absolute', top: 6, right: -8, width: 10, height: 10, borderRadius: 5, backgroundColor: marker.fill },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 14 },
+  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+  big: { letterSpacing: -0.8 },
+  badge: { backgroundColor: marker.fill, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
   step: { flexDirection: 'row', gap: 12 },
 })

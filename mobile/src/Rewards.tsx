@@ -7,7 +7,7 @@ import { Card, IconTile, Txt, type IconName } from './ui'
 
 const days = (n: number) => (n === 1 ? '1 ημέρα' : `${n} ημέρες`)
 
-/** Τι κέρδισε ο μαθητής με την απάντησή του. */
+/** Τα νέα της απάντησης: επίπεδο, παγώματα, παράσημα. */
 export function Rewards({ reward, right }: { reward: Reward; right: boolean }) {
   const news: { icon: IconName; title: string; text?: string }[] = []
   if (reward.dailyDone) news.push({ icon: 'trophy', title: 'Τελείωσες την πρόκληση της ημέρας', text: 'Αύριο έχει καινούργια.' })
@@ -20,13 +20,6 @@ export function Rewards({ reward, right }: { reward: Reward; right: boolean }) {
   return (
     <>
       {right && party && <Confetti />}
-      {right && (
-        <View style={styles.chips}>
-          <Chip icon="star" text={`+${reward.xp} XP`} />
-          {reward.streak !== null && <Chip icon="flame" text={`Σερί: ${days(reward.streak)}`} />}
-          {reward.run > 1 && <Chip icon="flash" text={`${reward.run} σωστές στη σειρά`} />}
-        </View>
-      )}
       {news.map((item) => (
         <Card key={item.title} style={styles.row}>
           <IconTile icon={item.icon} tone="yellow" />
@@ -37,6 +30,17 @@ export function Rewards({ reward, right }: { reward: Reward; right: boolean }) {
         </Card>
       ))}
     </>
+  )
+}
+
+/** Τα XP και τα σερί της σωστής απάντησης. */
+export function Earned({ reward }: { reward: Reward }) {
+  return (
+    <View style={styles.chips}>
+      <Chip icon="star" text={`+${reward.xp} XP`} />
+      {reward.streak !== null && <Chip icon="flame" text={`Σερί: ${days(reward.streak)}`} />}
+      {reward.run > 1 && <Chip icon="flash" text={`${reward.run} σωστές στη σειρά`} />}
+    </View>
   )
 }
 
@@ -80,7 +84,7 @@ function Confetti() {
   }, [fall])
 
   if (!show) return null
-  const colors = [marker.fill, c.blue, c.green, c.margin]
+  const colors = [marker.fill, c.fill, c.green, c.margin]
   return (
     <View style={styles.confetti} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {pieces.map((p, i) => {
@@ -108,7 +112,7 @@ function Confetti() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: marker.fill, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 7 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   confetti: { position: 'absolute', top: 0, left: 0, right: 0, height: 0, zIndex: 1 },

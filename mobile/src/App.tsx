@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
-import { AppState, BackHandler } from 'react-native'
+import { AppState, BackHandler, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Holo } from './Holo'
 import { HomeScreen } from './screens/HomeScreen'
 import { LockScreen } from './screens/LockScreen'
 import { ProgressScreen } from './screens/ProgressScreen'
@@ -12,13 +13,14 @@ import { SetupScreen } from './screens/SetupScreen'
 import { guard, isSetUp, lockSetup, noteDays, pendingQuestion, syncLock } from './state'
 import type { Mode } from './logic/progress'
 import { loadStorage } from './storage'
-import { fonts } from './theme'
+import { fonts, useColors } from './theme'
 
 /** Το summary είναι η πρόοδος, ανοιχτή στην προηγούμενη εβδομάδα. */
 export type Screen = 'home' | 'setup' | 'lock' | 'progress' | 'summary' | Mode
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ ...fonts, ...Ionicons.font })
+  const c = useColors()
   const [ready, setReady] = useState(false)
   const [screen, setScreen] = useState<Screen>('home')
   // Αλλάζει μόνο όταν αλλάζει η άσκηση, ώστε να μη χάνεται ό,τι έγραφες αν βγεις για λίγο από την εφαρμογή.
@@ -72,14 +74,17 @@ export default function App() {
   if (!ready || !(fontsLoaded || fontError)) return null
   return (
     <SafeAreaProvider>
-      <StatusBar style={screen === 'lock' ? 'light' : 'auto'} />
-      {screen === 'home' && <HomeScreen go={go} />}
-      {screen === 'setup' && <SetupScreen done={() => go('home')} />}
-      {(screen === 'quiz' || screen === 'practice' || screen === 'daily' || screen === 'review') && (
-        <QuizScreen key={screen + quizKey} mode={screen} go={go} />
-      )}
-      {(screen === 'progress' || screen === 'summary') && <ProgressScreen lastWeek={screen === 'summary'} go={go} />}
-      {screen === 'lock' && <LockScreen go={go} />}
+      <StatusBar style="auto" />
+      <View style={{ flex: 1, backgroundColor: c.page }}>
+        <Holo />
+        {screen === 'home' && <HomeScreen go={go} />}
+        {screen === 'setup' && <SetupScreen done={() => go('home')} />}
+        {(screen === 'quiz' || screen === 'practice' || screen === 'daily' || screen === 'review') && (
+          <QuizScreen key={screen + quizKey} mode={screen} go={go} />
+        )}
+        {(screen === 'progress' || screen === 'summary') && <ProgressScreen lastWeek={screen === 'summary'} go={go} />}
+        {screen === 'lock' && <LockScreen go={go} />}
+      </View>
     </SafeAreaProvider>
   )
 }

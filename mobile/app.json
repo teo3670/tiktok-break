@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Άσκηση πρώτα",
+    "name": "Σκρολόμετρο",
     "slug": "askisi-prota",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,13 +9,18 @@
     "ios": {
       "bundleIdentifier": "gr.askisi.app",
       "appleTeamId": "5Y58MR9V2K",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "icon": {
         "light": "./assets/icon/icon.png",
         "dark": "./assets/icon/icon-dark.png",
         "tinted": "./assets/icon/icon-tinted.png"
       },
       "infoPlist": { "CFBundleDevelopmentRegion": "el", "ITSAppUsesNonExemptEncryption": false },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1", "1C8F.1"] }
+        ]
+      },
       "entitlements": {
         "com.apple.developer.family-controls": true,
         "com.apple.security.application-groups": ["group.gr.askisi.app"]

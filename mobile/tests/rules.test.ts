@@ -137,7 +137,10 @@ test('κάθε παραγόμενη απάντηση γίνεται δεκτή �
 })
 
 test('κάθε τάξη αναγνωρίζεται από τα μαθήματά της', () => {
-  for (const g of GRADES) if (g.subjects.length) assert.equal(gradeOf([...g.subjects].reverse()), g)
+  for (const g of GRADES) {
+    assert.ok(g.subjects.length > 0, `${g.title}: τάξη χωρίς ερωτήσεις δεν φαίνεται`)
+    assert.equal(gradeOf([...g.subjects].reverse()), g)
+  }
   assert.equal(gradeOf([]), undefined)
   assert.equal(gradeOf(SUBJECT_IDS), undefined)
 })
@@ -207,7 +210,7 @@ test('κάθε μάθημα ανήκει σε μία ομάδα και έχει 
   assert.equal(source('PYTHON', 'Python Strings'), 'Ύλη: W3Schools, Python Strings')
   assert.equal(source('ESSAY', ''), '')
 
-  assert.equal(subjectsLabel(GRADES[4].subjects), 'Β΄ Λυκείου')
+  assert.equal(subjectsLabel(GRADES.find((g) => g.title === 'Β΄ Λυκείου')!.subjects), 'Β΄ Λυκείου')
   assert.equal(subjectsLabel(['JAVA']), 'Java')
   assert.equal(subjectsLabel(['ALG', 'GEO', 'JAVA', 'ENG']), 'Άλγεβρα Α΄, Γεωμετρία Α΄ και 2 ακόμη')
 })

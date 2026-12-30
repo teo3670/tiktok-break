@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { shortTitle, SUBJECT_GROUPS, SUBJECTS, type Subject } from './logic/question'
 import { radius, useColors } from './theme'
-import { Eyebrow, Txt, type IconName } from './ui'
+import { Heading, Txt, type IconName } from './ui'
 
 export const SUBJECT_ICONS: Record<Subject, IconName> = {
   ALG: 'calculator', ALG2: 'calculator', MATH3: 'calculator', GEO: 'triangle',
@@ -20,7 +20,7 @@ export function SubjectGrid({ on, onChange }: { on: readonly Subject[]; onChange
     <View style={{ gap: 20 }}>
       {SUBJECT_GROUPS.map(({ title, subjects }) => (
         <View key={title} style={{ gap: 10 }}>
-          <Eyebrow>{title}</Eyebrow>
+          <Heading>{title}</Heading>
           <View style={styles.grid}>
             {subjects.map((s) => {
               const checked = on.includes(s)
@@ -36,13 +36,13 @@ export function SubjectGrid({ on, onChange }: { on: readonly Subject[]; onChange
                   }}
                   style={({ pressed }) => [
                     styles.subject,
-                    { backgroundColor: checked ? c.surface : 'transparent', borderColor: checked ? c.blue : c.edge, opacity: pressed ? 0.7 : 1 },
+                    { backgroundColor: checked ? c.fill : c.surface, borderColor: checked ? c.fill : c.edge, opacity: pressed ? 0.7 : 1 },
                   ]}
                 >
-                  <Ionicons name={SUBJECT_ICONS[s]} size={26} color={checked ? c.blue : c.inkSoft} />
-                  <Txt size={14} weight="semibold" color={checked ? 'ink' : 'inkSoft'} maxScale={1.25}>{shortTitle(s)}</Txt>
+                  <Ionicons name={SUBJECT_ICONS[s]} size={26} color={checked ? c.onFill : c.inkSoft} />
+                  <Txt size={14} weight="semibold" color={checked ? 'onFill' : 'ink'} maxScale={1.25}>{shortTitle(s)}</Txt>
                   <View style={styles.check}>
-                    <Ionicons name={checked ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={checked ? c.blue : c.edge} />
+                    <Ionicons name={checked ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={checked ? c.onFill : c.edge} />
                   </View>
                 </Pressable>
               )

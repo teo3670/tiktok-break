@@ -1,41 +1,61 @@
 import { useColorScheme } from 'react-native'
 
+/** Τα χρώματα του Dionysos Youth. Το gold είναι το χρυσό για εικονίδια και γράμματα πάνω στο φόντο. */
 const light = {
-  page: '#F3F7FD', surface: '#FFFFFF', muted: '#E9F0FB', border: '#DCE5F2', edge: '#8493AD',
-  ink: '#0E1A33', inkSoft: '#46536C', blue: '#1D4FA8', onBlue: '#FFFFFF', eyebrow: '#0E5361',
-  grid: '#E6EDF7', margin: '#E9A3A3',
-  red: '#A11B24', redSoft: '#FBE5E6', green: '#1B6B3A', greenSoft: '#E1F2E7',
+  page: '#F3F7FB', surface: '#FFFFFF', muted: '#EDF5FB', border: '#E2E8F0', edge: '#74859A',
+  ink: '#020618', inkSoft: '#414E5D', accent: '#0E5361', fill: '#187384', onFill: '#F7FBFD',
+  track: 'rgba(18,50,96,0.14)', gold: '#744600', grid: '#E4EFF5', margin: '#E79AA6',
+  red: '#9A0A20', redSoft: '#FBE3E6', green: '#3F6B1F', greenSoft: '#E8F1DC',
 }
 
 const dark: typeof light = {
-  page: '#0B1220', surface: '#152033', muted: '#1F2D47', border: '#28374F', edge: '#7185A6',
-  ink: '#EAF0FB', inkSoft: '#B4C0D4', blue: '#8FB4FF', onBlue: '#0E1A33', eyebrow: '#6FC4D8',
-  grid: '#1C2940', margin: '#7D454D',
-  red: '#FF9A9F', redSoft: '#3F1A21', green: '#7FD6A0', greenSoft: '#17321F',
+  page: '#0B1220', surface: '#152033', muted: '#1D2A41', border: '#28374F', edge: '#74859A',
+  ink: '#E6EDF5', inkSoft: '#B4C0CF', accent: '#6FC4D8', fill: '#187384', onFill: '#F7FBFD',
+  track: 'rgba(230,237,245,0.18)', gold: '#F2C062', grid: '#1D2B42', margin: '#7D454D',
+  red: '#FF9AA4', redSoft: '#3F1A21', green: '#8CC66A', greenSoft: '#1E3319',
 }
 
 export type Colors = typeof light
 
 export const useColors = (): Colors => (useColorScheme() === 'dark' ? dark : light)
 
-/** Η κάρτα κατάστασης και το κλείδωμα, ίδια σε φωτεινό και σκούρο θέμα. Το λευκό διαβάζεται σε όλο το πλάτος. */
-export const hero = { stops: ['#152C66', '#1D4FA8', '#187384'], on: '#FFFFFF', soft: '#DCE8FA', ink: '#152C66' } as const
+export interface Glow { color: string; opacity: number; /** Κέντρο και ακτίνα, σε μέρη του πλάτους και του ύψους της οθόνης. */ x: number; y: number; r: number }
 
-/** Το κίτρινο του μαρκαδόρου. */
-export const marker = { fill: '#FFD45C', ink: '#3E2A04' } as const
+const TEAL = '#008EA3', VINE = '#7B9027', SUN = '#F2B313', NAVY = '#013357'
 
-/** Απαλά φώτα πίσω από κάθε οθόνη. Κέντρο και ακτίνα ως ποσοστό του πλάτους και του ύψους. */
-export const glows = [
-  { color: '#4C8DF0', opacity: 0.26, cx: 0.05, cy: 0.02, r: 0.9 },
-  { color: '#E9A3A3', opacity: 0.24, cx: 1, cy: 0.2, r: 0.7 },
-  { color: '#FFD45C', opacity: 0.2, cx: 0.9, cy: 0.62, r: 0.6 },
-  { color: '#2AA3B5', opacity: 0.28, cx: 0.05, cy: 0.98, r: 0.75 },
-] as const
+/** Τα φώτα του holo, με τις ίδιες τιμές που έχουν στο Dionysos Youth. */
+const glowsLight: readonly Glow[] = [
+  { color: TEAL, opacity: 0.17, x: 0.05, y: 0.02, r: 0.85 },
+  { color: VINE, opacity: 0.14, x: 1, y: 0.12, r: 0.75 },
+  { color: SUN, opacity: 0.12, x: 0.85, y: 0.5, r: 0.5 },
+  { color: NAVY, opacity: 0.1, x: 0, y: 0.62, r: 0.6 },
+  { color: VINE, opacity: 0.27, x: 0.05, y: 1, r: 0.55 },
+  { color: SUN, opacity: 0.21, x: 0.5, y: 1.02, r: 0.4 },
+  { color: TEAL, opacity: 0.27, x: 0.98, y: 0.97, r: 0.55 },
+]
+const glowsDark: readonly Glow[] = [
+  { color: TEAL, opacity: 0.23, x: 0.05, y: 0, r: 0.9 },
+  { color: VINE, opacity: 0.18, x: 1, y: 0.14, r: 0.75 },
+  { color: SUN, opacity: 0.14, x: 0.8, y: 0.52, r: 0.45 },
+  { color: TEAL, opacity: 0.14, x: 0, y: 0.7, r: 0.55 },
+  { color: VINE, opacity: 0.27, x: 0.05, y: 1, r: 0.55 },
+  { color: SUN, opacity: 0.18, x: 0.5, y: 1.02, r: 0.4 },
+  { color: TEAL, opacity: 0.27, x: 0.98, y: 0.97, r: 0.55 },
+]
+export const useGlows = () => (useColorScheme() === 'dark' ? glowsDark : glowsLight)
 
-export const radius = { md: 16, lg: 24, pill: 999 } as const
+/** Το χρυσό. Μόνο για ό,τι κερδίζει ή μετράει ο μαθητής. */
+export const marker = { fill: '#EFAD32', ink: '#3E2104' } as const
+
+/** Οι κορδέλες, ίδιες σε φωτεινό και σκούρο θέμα. */
+export const ribbon = { teal: { back: '#187384', text: '#F7FBFD' }, gold: { back: marker.fill, text: marker.ink } } as const
+
+export const radius = { sm: 10, md: 14, pill: 999 } as const
 
 export const fonts = {
   FiraRegular: require('@expo-google-fonts/fira-sans/400Regular/FiraSans_400Regular.ttf'),
   FiraSemiBold: require('@expo-google-fonts/fira-sans/600SemiBold/FiraSans_600SemiBold.ttf'),
   FiraBold: require('@expo-google-fonts/fira-sans/700Bold/FiraSans_700Bold.ttf'),
+  // Geologica ExtraBold με ελληνικά και λατινικά. Τα σχήματα κάθε γράμματος είναι ενωμένα, ώστε το περίγραμμα να μη δείχνει γραμμές μέσα στο Μ.
+  Poster: require('../assets/fonts/Poster.ttf'),
 }

@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { Screen } from '../App'
-import { BADGES, FREEZE_EVERY, levelOf, MAX_FREEZES, STAR_NAMES, starsOf, streakNow, weekly, weekOf, xpFor, type Badge } from '../logic/progress'
+import { BADGES, FREEZE_EVERY, levelOf, MAX_FREEZES, STAR_NAMES, starsOf, streakNow, weekly, weekOf, type Badge } from '../logic/progress'
 import { SUBJECT_IDS, SUBJECTS, type Subject } from '../logic/question'
 import { markWeekSeen, progress, subjects, today } from '../state'
 import { SUBJECT_ICONS } from '../SubjectGrid'
+import { LevelRoad } from '../LevelRoad'
+import { Poster } from '../poster'
 import { marker, radius, useColors } from '../theme'
-import { Back, Card, Eyebrow, IconTile, Meter, Page, Tabs, Txt, type IconName } from '../ui'
+import { Back, Card, Heading, IconTile, Page, Tabs, Txt, type IconName } from '../ui'
 
 /** Όλη η πρόοδος του μαθητή. */
 export function ProgressScreen({ lastWeek, go }: { lastWeek: boolean; go: (screen: Screen) => void }) {
@@ -18,43 +20,29 @@ export function ProgressScreen({ lastWeek, go }: { lastWeek: boolean; go: (scree
 
   const practiced = SUBJECT_IDS.filter((s) => p.subjects[s] || subjects().includes(s))
   return (
-    <Page header={<View style={styles.bar}><Back title="Αρχική" onPress={() => go('home')} /></View>}>
-      <Txt size={28} weight="bold" heading>Η πρόοδός σου</Txt>
-      <Level />
+    <Page
+      bar={<Back title="Αρχική" onPress={() => go('home')} />}
+      top={
+        <>
+          <Poster label={`Επίπεδο ${levelOf(p.xp)}`} lines={[{ text: `Επίπεδο ${levelOf(p.xp)}` }]} />
+          <Txt size={17} color="inkSoft">{`${p.xp} XP συνολικά`}</Txt>
+          <LevelRoad />
+        </>
+      }
+    >
       <Streaks />
       <WeekCard lastWeek={lastWeek} />
 
-      <Eyebrow>Μαθήματα</Eyebrow>
-      <Card style={{ gap: 16 }}>
+      <Heading>Μαθήματα</Heading>
+      <View style={{ gap: 18 }}>
         {practiced.map((s) => <SubjectRow key={s} subject={s} />)}
-      </Card>
+      </View>
 
-      <Eyebrow>{`Παράσημα ${p.badges.length} από ${BADGES.length}`}</Eyebrow>
+      <Heading>{`Παράσημα ${p.badges.length}/${BADGES.length}`}</Heading>
       <View style={styles.badges}>
         {BADGES.map((b) => <BadgeTile key={b.id} badge={b} won={p.badges.includes(b.id)} />)}
       </View>
     </Page>
-  )
-}
-
-function Level() {
-  const { xp } = progress()
-  const level = levelOf(xp)
-  const from = xpFor(level)
-  const to = xpFor(level + 1)
-  const left = `${to - xp} XP για το επίπεδο ${level + 1}`
-  return (
-    <Card style={{ gap: 12 }}>
-      <View style={styles.row}>
-        <IconTile icon="star" tone="yellow" />
-        <View style={{ flex: 1 }}>
-          <Txt size={20} weight="bold">{`Επίπεδο ${level}`}</Txt>
-          <Txt size={14} color="inkSoft">{`${xp} XP συνολικά`}</Txt>
-        </View>
-      </View>
-      <Meter value={(xp - from) / (to - from)} label={left} />
-      <Txt size={14} color="inkSoft">{left}</Txt>
-    </Card>
   )
 }
 
@@ -78,11 +66,13 @@ function Streaks() {
 function Stat({ icon, value, label, hint }: { icon: IconName; value: number; label: string; hint: string }) {
   const c = useColors()
   return (
-    <View accessible accessibilityLabel={`${value} ${label}. ${hint}`} style={[styles.stat, { backgroundColor: c.surface, borderColor: c.border }]}>
-      <Ionicons name={icon} size={22} color={c.blue} />
-      <Txt size={26} weight="bold" maxScale={1.3}>{String(value)}</Txt>
-      <Txt size={13} color="inkSoft" maxScale={1.3} style={styles.center}>{label}</Txt>
-      <Txt size={13} weight="semibold" color="blue" maxScale={1.3}>{hint}</Txt>
+    <View accessible accessibilityLabel={`${value} ${label}. ${hint}`} style={[styles.stat, { borderTopColor: c.ink }]}>
+      <View style={styles.value}>
+        <Txt size={36} weight="poster" maxScale={1.2}>{String(value)}</Txt>
+        <Ionicons name={icon} size={20} color={c.accent} />
+      </View>
+      <Txt size={14} maxScale={1.3}>{label}</Txt>
+      <Txt size={14} color="inkSoft" maxScale={1.3}>{hint}</Txt>
     </View>
   )
 }
@@ -109,7 +99,7 @@ function WeekCard({ lastWeek }: { lastWeek: boolean }) {
             accessibilityLabel={`${DAY_LETTERS[i]}: ${count === 1 ? '1 άσκηση' : `${count} ασκήσεις`}${w.underDays[i] ? ', κάτω από το όριο' : ''}`}
           >
             <Txt size={13} weight="semibold" color="inkSoft" maxScale={1.2}>{count ? String(count) : ''}</Txt>
-            <View style={{ width: '100%', maxWidth: 26, height: count ? Math.max((count / most) * BAR, 8) : 4, borderRadius: 8, backgroundColor: count ? c.blue : c.border }} />
+            <View style={{ width: '100%', maxWidth: 26, height: count ? Math.max((count / most) * BAR, 8) : 4, borderRadius: 4, backgroundColor: count ? c.fill : c.border }} />
             <Txt size={13} color="inkSoft" maxScale={1.2}>{DAY_LETTERS[i]}</Txt>
             <Ionicons name="leaf" size={14} color={c.green} style={!w.underDays[i] && { opacity: 0 }} />
           </View>
@@ -149,7 +139,7 @@ function SubjectRow({ subject }: { subject: Subject }) {
           <Txt weight="semibold">{SUBJECTS[subject].title}</Txt>
           <View style={{ flexDirection: 'row', gap: 2 }}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <Ionicons key={n} name={n <= stars ? 'star' : 'star-outline'} size={16} color={n <= stars ? c.blue : c.edge} />
+              <Ionicons key={n} name={n <= stars ? 'star' : 'star-outline'} size={16} color={n <= stars ? c.accent : c.edge} />
             ))}
           </View>
         </View>
@@ -166,7 +156,7 @@ function BadgeTile({ badge, won }: { badge: Badge; won: boolean }) {
       accessible accessibilityLabel={`${badge.title}. ${badge.text}. ${won ? 'Το έχεις κερδίσει' : 'Δεν το έχεις ακόμη'}`}
       style={[styles.badge, { backgroundColor: won ? c.surface : 'transparent', borderColor: c.border }]}
     >
-      <View style={[styles.medal, { backgroundColor: won ? marker.fill : c.muted }]}>
+      <View style={[styles.medal, won ? { backgroundColor: marker.fill, borderColor: marker.ink } : { backgroundColor: c.muted, borderColor: c.border }]}>
         <Ionicons name={won ? badge.icon : 'lock-closed'} size={24} color={won ? marker.ink : c.inkSoft} />
       </View>
       <Txt size={15} weight="semibold" color={won ? 'ink' : 'inkSoft'} style={styles.center}>{badge.title}</Txt>
@@ -176,16 +166,16 @@ function BadgeTile({ badge, won }: { badge: Badge; won: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { minHeight: 48, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   center: { textAlign: 'center' },
-  tiles: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, alignItems: 'center', gap: 2, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', paddingVertical: 14, paddingHorizontal: 6 },
+  tiles: { flexDirection: 'row', gap: 14 },
+  stat: { flex: 1, borderTopWidth: 2, paddingTop: 8 },
+  value: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   day: { flex: 1, alignItems: 'center', gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   badge: { flexBasis: '45%', flexGrow: 1, alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', padding: 14 },
-  medal: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  medal: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
 })

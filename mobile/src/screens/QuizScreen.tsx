@@ -3,14 +3,15 @@ import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Screen } from '../App'
-import { Rewards } from '../Rewards'
+import { Earned, Rewards } from '../Rewards'
 import { fmt } from '../logic/format'
 import { MAX_ATTEMPTS } from '../logic/guard'
 import { DAILY_SIZE, type Mode, type Outcome, type Reward } from '../logic/progress'
 import { isChoice, isCorrect, parseAnswer, sourceOf, SUBJECTS, type Question } from '../logic/question'
 import { dailyDone, dueReviews, finishQuestion, firstMiss, guard, hasNext, openApp, questionFor, rejectedFor, returnApps } from '../state'
+import { Poster } from '../poster'
 import { radius, useColors } from '../theme'
-import { Back, Btn, Card, Eyebrow, IconTile, Notice, Page, Tag, Txt } from '../ui'
+import { Back, Btn, Label, Notice, Page, Sheet, Tag, Txt } from '../ui'
 
 interface Props {
   /** Μόνο στο quiz μετράνε οι απαντήσεις για το κλείδωμα. */
@@ -106,7 +107,13 @@ function Exercise({ question, title, mode, rejected, submit, go }: ExerciseProps
 
   return (
     <Page
-      header={<Bar mode={mode} left={rejected === null ? MAX_ATTEMPTS : MAX_ATTEMPTS - 1} close={() => go('home')} />}
+      bar={<Bar mode={mode} left={rejected === null ? MAX_ATTEMPTS : MAX_ATTEMPTS - 1} close={() => go('home')} />}
+      top={
+        <>
+          {title !== '' && <Tag>{title}</Tag>}
+          <Poster max={44} label={SUBJECTS[question.subject].title} lines={[{ text: SUBJECTS[question.subject].title }]} />
+        </>
+      }
       footer={
         <>
           {/* Μαζί με το κουμπί, ώστε να μην κρύβεται ποτέ πίσω από το πληκτρολόγιο. */}
@@ -115,16 +122,14 @@ function Exercise({ question, title, mode, rejected, submit, go }: ExerciseProps
         </>
       }
     >
-      {title !== '' && <Tag>{title}</Tag>}
-      <Card notebook style={{ gap: 10 }}>
-        <Eyebrow>{SUBJECTS[question.subject].title}</Eyebrow>
-        <Txt size={20} weight="semibold">{unbroken(question.text)}</Txt>
+      <Sheet>
+        <Txt size={21} weight="semibold">{unbroken(question.text)}</Txt>
         {question.code && <Code>{question.code}</Code>}
         <Source question={question} />
-      </Card>
+      </Sheet>
 
       {note === 'invalid' && (
-        <Notice tone="blue" title="Γράψε έναν αριθμό.">Για παράδειγμα 12 ή −3 ή 2,5. Η ευκαιρία σου δεν χάθηκε.</Notice>
+        <Notice tone="accent" title="Γράψε έναν αριθμό.">Για παράδειγμα 12 ή −3 ή 2,5. Η ευκαιρία σου δεν χάθηκε.</Notice>
       )}
       {note !== 'invalid' && rejected !== null && (
         <Notice tone="red" title={note === 'repeated' ? 'Αυτό το δοκίμασες ήδη. Μένει 1 ευκαιρία.' : 'Δεν είναι σωστό. Μένει 1 ευκαιρία.'}>
@@ -147,15 +152,15 @@ function Exercise({ question, title, mode, rejected, submit, go }: ExerciseProps
 function Bar({ mode, left, close }: { mode: Mode; left: number; close: () => void }) {
   const c = useColors()
   return (
-    <View style={styles.bar}>
+    <>
       {mode === 'practice' ? <Back title="Τέλος" label="Τέλος εξάσκησης" onPress={close} /> : <Back title="Αργότερα" onPress={close} />}
       <View style={styles.close} accessible accessibilityLabel={left === 1 ? 'Μένει 1 ευκαιρία' : `Έχεις ${left} ευκαιρίες`}>
-        <Txt size={14} color="inkSoft" maxScale={1.4}>{left === 1 ? '1 ευκαιρία' : `${left} ευκαιρίες`}</Txt>
+        <Txt size={15} maxScale={1.4}>{left === 1 ? '1 ευκαιρία' : `${left} ευκαιρίες`}</Txt>
         {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
           <Ionicons key={i} name={i < left ? 'heart' : 'heart-outline'} size={20} color={c.red} />
         ))}
       </View>
-    </View>
+    </>
   )
 }
 
@@ -196,13 +201,13 @@ function Option({ letter, text, picked, wrong, onPress }: OptionProps) {
       }}
       style={({ pressed }) => [
         styles.option,
-        { backgroundColor: wrong ? c.redSoft : picked ? c.muted : c.surface, borderColor: wrong ? c.red : picked ? c.blue : c.border, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: wrong ? c.redSoft : picked ? c.muted : c.surface, borderColor: wrong ? c.red : picked ? c.accent : c.edge, opacity: pressed ? 0.7 : 1 },
       ]}
     >
-      <View style={[styles.letter, { backgroundColor: picked ? c.blue : c.muted }, wrong && { backgroundColor: 'transparent' }]}>
+      <View style={[styles.letter, { backgroundColor: picked ? c.fill : c.muted }, wrong && { backgroundColor: 'transparent' }]}>
         {wrong
           ? <Ionicons name="close" size={22} color={c.red} />
-          : <Txt size={15} weight="bold" color={picked ? 'onBlue' : 'blue'} maxScale={1.3}>{letter}</Txt>}
+          : <Txt size={15} weight="poster" color={picked ? 'onFill' : 'ink'} maxScale={1.3}>{letter}</Txt>}
       </View>
       <Txt size={17} color={wrong ? 'red' : 'ink'} style={{ flex: 1 }}>{unbroken(text)}</Txt>
     </Pressable>
@@ -221,7 +226,7 @@ function NumberField({ value, onChange, onSubmit }: { value: string; onChange: (
         onPress={() => onChange(negative ? value.slice(1) : `−${value}`)}
         style={({ pressed }) => [styles.sign, { backgroundColor: c.muted, opacity: pressed ? 0.6 : 1 }]}
       >
-        <Txt size={20} weight="semibold" color="blue" maxScale={1.3}>±</Txt>
+        <Txt size={20} weight="semibold" color="accent" maxScale={1.3}>±</Txt>
       </Pressable>
       <TextInput
         accessibilityLabel="Η απάντησή σου"
@@ -250,7 +255,6 @@ interface ResultProps extends Props {
 
 function Result({ question, right, reward, mode, go, another }: ResultProps) {
   const answer = isChoice(question) ? question.options[question.answer] : fmt(question.answer)
-  const tone = right ? 'green' : 'red'
   // Υπολογίζεται μία φορά: αν αλλάξει η μέρα όσο διαβάζεις τη λύση, τα κουμπιά δεν αλλάζουν.
   const [more] = useState(() => hasNext(mode))
   const outcome = mode !== 'quiz'
@@ -259,6 +263,16 @@ function Result({ question, right, reward, mode, go, another }: ResultProps) {
 
   return (
     <Page
+      bar={<Txt weight="semibold" maxScale={1.4}>{SUBJECTS[question.subject].title}</Txt>}
+      top={
+        <>
+          {right
+            ? <Poster color="green" label="Σωστό!" lines={[{ text: 'Σωστό' }]} />
+            : <Poster color="red" label="Λάθος και τις δύο φορές" lines={[{ text: 'Λάθος' }, { text: 'και τις δύο φορές', outline: true }]} />}
+          <Txt size={18}>{outcome}</Txt>
+          {right && <Earned reward={reward} />}
+        </>
+      }
       footer={mode !== 'quiz' ? (
         <>
           {more && <Btn title={mode === 'practice' ? 'Άλλη άσκηση' : 'Επόμενη άσκηση'} onPress={another} />}
@@ -273,38 +287,30 @@ function Result({ question, right, reward, mode, go, another }: ResultProps) {
         <Btn title="Το κατάλαβα" onPress={() => go('lock')} />
       )}
     >
-      <View style={styles.verdict}>
-        <IconTile icon={right ? 'checkmark' : 'close'} tone={tone} size={84} />
-        <Txt size={28} weight="bold" heading color={tone} style={styles.center}>{right ? 'Σωστό!' : 'Λάθος και τις δύο φορές'}</Txt>
-        <Txt size={17} color="inkSoft" style={styles.center}>{outcome}</Txt>
-      </View>
       <Rewards reward={reward} right={right} />
-      <Card notebook style={{ gap: 10 }}>
+      <Sheet>
         <Txt color="inkSoft">{unbroken(question.text)}</Txt>
         {question.code && <Code>{question.code}</Code>}
-        <Eyebrow>Σωστή απάντηση</Eyebrow>
-        <Txt size={22} weight="bold">{answer ?? ''}</Txt>
-        <Eyebrow>Λύση</Eyebrow>
+        <Label>Σωστή απάντηση</Label>
+        <Txt size={26} weight="bold">{answer ?? ''}</Txt>
+        <Label>Λύση</Label>
         <Txt size={17}>{question.solution}</Txt>
         <Source question={question} />
-      </Card>
+      </Sheet>
     </Page>
   )
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingLeft: 12, paddingRight: 20 },
   close: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   option: {
     minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12,
     borderWidth: 1.5, borderRadius: radius.md, borderCurve: 'continuous',
   },
-  code: { flexGrow: 0, borderRadius: 12, borderCurve: 'continuous' },
+  code: { flexGrow: 0, borderRadius: radius.sm, borderCurve: 'continuous' },
   codeText: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 14, lineHeight: 21 },
-  letter: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  letter: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderRadius: radius.md, borderCurve: 'continuous', padding: 8 },
-  sign: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  sign: { width: 48, height: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, minHeight: 48, fontFamily: 'FiraSemiBold', fontSize: 22, paddingHorizontal: 8 },
-  verdict: { alignItems: 'center', gap: 8, paddingVertical: 16 },
-  center: { textAlign: 'center' },
 })

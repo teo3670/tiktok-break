@@ -50,14 +50,14 @@ export const SUBJECT_GROUPS: readonly { title: string; subjects: readonly Subjec
 
 export interface Grade {
   title: string
-  /** Τα μαθήματα της τάξης που έχουν ερωτήσεις. Κενό όσο δεν έχουμε γράψει. */
   subjects: readonly Subject[]
 }
 
-/** Οι τάξεις στην οθόνη ρύθμισης. Η Java και η Python δεν ανήκουν σε τάξη και διαλέγονται μόνο ως μαθήματα. */
+/**
+ * Οι τάξεις στην οθόνη ρύθμισης, μόνο όσες έχουν ερωτήσεις: η Α΄ και η Β΄ Γυμνασίου θα μπουν όταν γραφτούν.
+ * Η Java και η Python δεν ανήκουν σε τάξη και διαλέγονται μόνο ως μαθήματα.
+ */
 export const GRADES: readonly Grade[] = [
-  { title: 'Α΄ Γυμνασίου', subjects: [] },
-  { title: 'Β΄ Γυμνασίου', subjects: [] },
   { title: 'Γ΄ Γυμνασίου', subjects: ['ECON'] },
   { title: 'Α΄ Λυκείου', subjects: ['ALG', 'GEO', 'PHYS', 'CHEM', 'BIO', 'HIST', 'ANC', 'ENG', 'ESSAY'] },
   { title: 'Β΄ Λυκείου', subjects: ['ALG2', 'PHYS2', 'CHEM2', 'ANC', 'ENG', 'ESSAY'] },
@@ -72,7 +72,7 @@ export const shortTitle = (s: Subject) => SUBJECTS[s].title.replace(/ [ΑΒΓ]΄
 
 /** Η τάξη που έχει ακριβώς αυτά τα μαθήματα, αν υπάρχει. */
 export const gradeOf = (on: readonly Subject[]) =>
-  GRADES.find((g) => g.subjects.length > 0 && g.subjects.length === on.length && g.subjects.every((s) => on.includes(s)))
+  GRADES.find((g) => g.subjects.length === on.length && g.subjects.every((s) => on.includes(s)))
 
 /** Σύντομη περιγραφή της επιλογής: η τάξη, αλλιώς τα πρώτα μαθήματα. */
 export function subjectsLabel(on: readonly Subject[]): string {

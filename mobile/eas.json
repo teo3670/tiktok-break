@@ -19,7 +19,7 @@
   "submit": {
     "production": {
       "ios": {
-        "appName": "Άσκηση πρώτα",
+        "appName": "Σκρολόμετρο",
         "language": "el",
         "appleTeamId": "5Y58MR9V2K"
       }
