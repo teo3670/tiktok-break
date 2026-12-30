@@ -4,7 +4,7 @@
     "slug": "askisi-prota",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "icon": "./assets/icon/icon.png",
     "ios": {
       "bundleIdentifier": "gr.askisi.app",
