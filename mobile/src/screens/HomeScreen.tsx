@@ -9,7 +9,7 @@ import {
   selectedApps, subjects, testOneMinute, today, underNews, type LockSetup,
 } from '../state'
 import { LevelRoad } from '../LevelRoad'
-import { caps, Poster } from '../poster'
+import { caps, INTRO, Poster, Ribbons } from '../poster'
 import { marker, radius, useColors } from '../theme'
 import { Btn, Card, Label, Notice, Page, Tag, Txt } from '../ui'
 import { useTick } from '../useTick'
@@ -184,13 +184,13 @@ function Row({ big, title, hint, badge, onPress }: RowProps) {
 
 /** Το πάνω μέρος: τι συμβαίνει τώρα και τι μπορείς να κάνεις. */
 function Status({ setup, go }: { setup: LockSetup; go: Go }) {
-  const c = useColors()
   const phase = guard().phase()
   if (phase === 'QUIZ') {
     return (
       <>
         <Tag>Σε περιμένει άσκηση</Tag>
         <Poster label="Λύσε μία και συνεχίζεις" lines={[{ text: 'Λύσε μία' }, { text: 'και συνεχίζεις', outline: true }]} />
+        <Ribbons bands={INTRO} />
         <Txt size={17} color="inkSoft">Μια σωστή απάντηση σου δίνει άλλα 30 λεπτά.</Txt>
         <Btn title="Λύσε την άσκηση" onPress={() => go('quiz')} />
       </>
@@ -204,6 +204,7 @@ function Status({ setup, go }: { setup: LockSetup; go: Go }) {
       <>
         <Tag>Κλειδωμένο</Tag>
         <Poster label={`${word} ${time}`} max={72} lines={[{ text: word, outline: true }, { text: time }]} />
+        <Ribbons bands={INTRO} />
         <Txt size={17} color="inkSoft">Οι εφαρμογές ξεκλειδώνουν μόνες τους όταν τελειώσει ο χρόνος.</Txt>
         <Btn title="Δες τον χρόνο" onPress={() => go('lock')} />
       </>
@@ -214,7 +215,8 @@ function Status({ setup, go }: { setup: LockSetup; go: Go }) {
     <>
       <Tag>{tag}</Tag>
       <Poster label="Μία άσκηση κάθε 30 λεπτά" lines={[{ text: 'Μία άσκηση' }, { text: 'κάθε 30 λεπτά', outline: true }]} />
-      <View style={[styles.rules, { borderTopColor: c.track }]}>
+      <Ribbons bands={INTRO} />
+      <View style={styles.rules}>
         <Rule title="Σωστή απάντηση" text="Άλλα 30 λεπτά" />
         <Rule title="Δύο λάθη" text="Κλείδωμα 1 ώρα" />
       </View>
@@ -331,7 +333,7 @@ function TestTools({ setup, go }: { setup: LockSetup; go: Go }) {
 }
 
 const styles = StyleSheet.create({
-  rules: { flexDirection: 'row', gap: 16, borderTopWidth: 1, paddingTop: 12 },
+  rules: { flexDirection: 'row', gap: 16 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   dot: { position: 'absolute', top: 6, right: -8, width: 10, height: 10, borderRadius: 5, backgroundColor: marker.fill },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 14 },

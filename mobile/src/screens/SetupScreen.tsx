@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { gradeOf, GRADES, shortTitle, type Grade, type Subject } from '../logic/question'
 import { finishSetup, isSetUp, subjects } from '../state'
 import { SubjectGrid } from '../SubjectGrid'
-import { Poster, Ribbons, type Ribbon } from '../poster'
+import { INTRO, Poster, Ribbons } from '../poster'
 import { radius, useColors } from '../theme'
 import { Btn, Page, Tabs, Txt } from '../ui'
 
@@ -23,7 +23,7 @@ export function SetupScreen({ done }: { done: () => void }) {
       top={
         <>
           <Poster max={72} label="Τι να σε ρωτάμε;" lines={[{ text: 'Τι να σε' }, { text: 'ρωτάμε', outline: true }]} />
-          {!again && <Ribbons bands={WELCOME} />}
+          {!again && <Ribbons bands={INTRO} />}
           <Txt size={17} color="inkSoft">Διάλεξε την τάξη σου ή μόνο τα μαθήματα που θέλεις. Το αλλάζεις όποτε θέλεις.</Txt>
         </>
       }
@@ -53,12 +53,6 @@ export function SetupScreen({ done }: { done: () => void }) {
     </Page>
   )
 }
-
-/** Μόνο την πρώτη φορά: τι κάνει η εφαρμογή, με δυο λόγια. */
-const WELCOME: readonly Ribbon[] = [
-  { words: ['ΠΡΩΤΑ ΑΣΚΗΣΗ', 'ΜΕΤΑ TIKTOK'], look: 'gold', tilt: -3 },
-  { words: ['30 ΛΕΠΤΑ', '2 ΕΥΚΑΙΡΙΕΣ', '1 ΩΡΑ ΚΛΕΙΔΩΜΑ', 'ΞΑΝΑ'], look: 'teal', tilt: 2, reverse: true },
-]
 
 const MODES = [['grade', 'Με την τάξη μου'], ['subjects', 'Διαλέγω μαθήματα']] as const
 

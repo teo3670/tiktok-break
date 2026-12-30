@@ -104,6 +104,11 @@ export interface Ribbon {
   reverse?: boolean
 }
 
+/** Τι κάνει η εφαρμογή, με δυο λόγια. Στην αρχική, και στη ρύθμιση την πρώτη φορά. */
+export const INTRO: readonly Ribbon[] = [
+  { words: ['ΠΡΩΤΑ ΑΣΚΗΣΗ', 'ΜΕΤΑ TIKTOK'], look: 'gold', tilt: -3 },
+  { words: ['30 ΛΕΠΤΑ', '2 ΕΥΚΑΙΡΙΕΣ', '1 ΩΡΑ ΚΛΕΙΔΩΜΑ', 'ΞΑΝΑ'], look: 'teal', tilt: 2, reverse: true },
+]
 const BAND = 46
 const LETTER = 27
 const GAP = 24
