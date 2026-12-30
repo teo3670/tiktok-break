@@ -12,7 +12,7 @@ export const REVIEW_AFTER = 2
 const MAX_MISTAKES = 50
 const KEEP_DAYS = 35
 
-/** quiz: η άσκηση του κλειδώματος. Δίνει όσο και η εξάσκηση, ώστε να μη συμφέρει το πολύ TikTok. */
+/** quiz: η άσκηση του κλειδώματος. Δίνει όσο και η εξάσκηση, ώστε να μη συμφέρει η πολλή χρήση. */
 export type Mode = 'quiz' | 'practice' | 'daily' | 'review'
 export type Outcome = 'first' | 'second' | 'wrong'
 
@@ -21,7 +21,7 @@ interface Tally { right: number; first: number; total: number }
 interface DayLog {
   xp: number
   subjects: Partial<Record<Subject, Tally>>
-  /** Συμπληρώθηκε το όριο του TikTok. */
+  /** Συμπληρώθηκε το όριο των 30 λεπτών. */
   quiz?: boolean
   /** Ολόκληρη μέρα κάτω από το όριο. */
   under?: boolean
@@ -137,7 +137,7 @@ export const BADGES = [
   }),
   badge('daily5', 'trophy', '5 προκλήσεις', 'Τελείωσε 5 προκλήσεις της ημέρας', (p) => p.counts.daily >= 5),
   badge('fixed10', 'construct', 'Μαθαίνω από τα λάθη', 'Διόρθωσε 10 ασκήσεις που είχες χάσει', (p) => p.counts.fixed >= 10),
-  badge('under5', 'leaf', 'Εγώ ορίζω τον χρόνο', '5 μέρες κάτω από το όριο του TikTok', (p) => p.counts.under >= 5),
+  badge('under5', 'leaf', 'Εγώ ορίζω τον χρόνο', '5 μέρες κάτω από το όριο', (p) => p.counts.under >= 5),
   badge('level5', 'ribbon', 'Επίπεδο 5', 'Φτάσε στο επίπεδο 5', (p) => levelOf(p.xp) >= 5),
 ] as const
 export type Badge = (typeof BADGES)[number]
@@ -243,7 +243,7 @@ export interface UnderNews { days: number; badges: Badge[] }
 
 /**
  * Καλείται όποτε ανοίγει η εφαρμογή. quizDay είναι η μέρα που συμπληρώθηκε τελευταία φορά το όριο. Φτάνει η τελευταία,
- * γιατί για να ξαναμετρήσει το TikTok πρέπει πρώτα να ανοίξει η εφαρμογή. Επιστρέφει πόσες μέρες επιβραβεύτηκαν και τα νέα παράσημα.
+ * γιατί για να ξαναρχίσει το μέτρημα πρέπει πρώτα να ανοίξει η εφαρμογή. Επιστρέφει πόσες μέρες επιβραβεύτηκαν και τα νέα παράσημα.
  */
 export function judgeDays(p: Progress, today: number, ready: boolean, quizDay: number | null, chosen: readonly Subject[]): UnderNews {
   if (quizDay !== null && quizDay <= today && quizDay >= today - KEEP_DAYS) logOf(p, quizDay).quiz = true

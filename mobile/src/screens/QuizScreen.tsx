@@ -8,7 +8,7 @@ import { fmt } from '../logic/format'
 import { MAX_ATTEMPTS } from '../logic/guard'
 import { DAILY_SIZE, type Mode, type Outcome, type Reward } from '../logic/progress'
 import { isChoice, isCorrect, parseAnswer, sourceOf, SUBJECTS, type Question } from '../logic/question'
-import { dailyDone, dueReviews, finishQuestion, firstMiss, guard, hasNext, openTikTok, questionFor, rejectedFor } from '../state'
+import { dailyDone, dueReviews, finishQuestion, firstMiss, guard, hasNext, openApp, questionFor, rejectedFor, returnApps } from '../state'
 import { radius, useColors } from '../theme'
 import { Back, Btn, Card, Eyebrow, IconTile, Notice, Page, Tag, Txt } from '../ui'
 
@@ -255,7 +255,7 @@ function Result({ question, right, reward, mode, go, another }: ResultProps) {
   const [more] = useState(() => hasNext(mode))
   const outcome = mode !== 'quiz'
     ? right ? (more ? 'Πάμε για την επόμενη;' : 'Αυτή ήταν η τελευταία.') : 'Δες τη λύση. Θα σε ξαναρωτήσουμε σε 2 μέρες.'
-    : right ? 'Έχεις άλλα 30 λεπτά TikTok.' : 'Το TikTok κλείδωσε για 1 ώρα.'
+    : right ? 'Έχεις άλλα 30 λεπτά.' : 'Οι εφαρμογές κλείδωσαν για 1 ώρα.'
 
   return (
     <Page
@@ -266,7 +266,7 @@ function Result({ question, right, reward, mode, go, another }: ResultProps) {
         </>
       ) : right ? (
         <>
-          <Btn title="Συνέχεια στο TikTok" onPress={openTikTok} />
+          {returnApps().map((app) => <Btn key={app} title={`Συνέχεια στο ${app}`} onPress={() => void openApp(app)} />)}
           <Btn title="Αρκετά για τώρα" kind="secondary" onPress={() => go('home')} />
         </>
       ) : (

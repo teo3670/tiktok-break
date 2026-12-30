@@ -113,13 +113,14 @@ enum ScreenTimeCore {
     store.shield.webDomains = s.webDomainTokens.isEmpty ? nil : s.webDomainTokens
   }
 
+  /// Ένα όριο για όλες τις επιλεγμένες εφαρμογές μαζί.
   private static func startUsage() throws {
     let s = selection
     let saved = [defaults.integer(forKey: "testMinutes"), defaults.integer(forKey: "limitMinutes"), 30]
     let threshold = DateComponents(minute: saved.first { $0 > 0 })
     let event: DeviceActivityEvent
     if #available(iOS 17.4, *) {
-      // Μετράει μόνο ό,τι γίνεται από εδώ και πέρα, όχι όσο TikTok είχε ήδη παίξει σήμερα.
+      // Μετράει μόνο ό,τι γίνεται από εδώ και πέρα, όχι όσο είχαν ήδη παίξει σήμερα οι εφαρμογές.
       event = DeviceActivityEvent(
         applications: s.applicationTokens, categories: s.categoryTokens, webDomains: s.webDomainTokens,
         threshold: threshold, includesPastActivity: false)

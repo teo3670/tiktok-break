@@ -24,9 +24,9 @@ export const MAX_ATTEMPTS = 2
 
 /**
  * Οι κανόνες της εφαρμογής, ίδιοι με το Guard.kt.
- * FREE  : το TikTok παίζει και μετράμε χρόνο.
+ * FREE  : TikTok και Instagram παίζουν και μετράμε τον χρόνο τους μαζί.
  * QUIZ  : πέρασε το μισάωρο και περιμένουμε απάντηση.
- * LOCKED: δύο λάθη, το TikTok μένει κλειστό για μία ώρα.
+ * LOCKED: δύο λάθη, μένουν και τα δύο κλειστά για μία ώρα.
  */
 export class Guard {
   private usage: number

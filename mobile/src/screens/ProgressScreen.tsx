@@ -69,7 +69,7 @@ function Streaks() {
         <Stat icon="snow" value={streak.freezes} label={streak.freezes === 1 ? 'πάγωμα' : 'παγώματα'} hint={`Έως ${MAX_FREEZES}`} />
       </View>
       <Txt size={14} color="inkSoft">
-        {`Το σερί ανεβαίνει με μία σωστή απάντηση τη μέρα, ακόμη κι αν δεν άνοιξες TikTok. Κάθε ${FREEZE_EVERY} μέρες κερδίζεις ένα πάγωμα, που σώζει μία χαμένη μέρα.`}
+        {`Το σερί ανεβαίνει με μία σωστή απάντηση τη μέρα, ακόμη κι αν δεν άνοιξες TikTok ή Instagram. Κάθε ${FREEZE_EVERY} μέρες κερδίζεις ένα πάγωμα, που σώζει μία χαμένη μέρα.`}
       </Txt>
     </>
   )

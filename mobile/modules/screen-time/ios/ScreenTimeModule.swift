@@ -29,6 +29,11 @@ public class ScreenTimeModule: Module {
     }
 
     Function("hasSelection") { !ScreenTimeCore.isEmpty(ScreenTimeCore.selection) }
+    // Πόσες εφαρμογές διάλεξε. Μηδέν αν διάλεξε ολόκληρη κατηγορία, γιατί τότε δεν ξέρουμε πόσες είναι.
+    Function("selectedApps") { () -> Int in
+      let s = ScreenTimeCore.selection
+      return s.categoryTokens.isEmpty ? s.applicationTokens.count : 0
+    }
     AsyncFunction("pickApps") { (promise: Promise) in
       guard let top = self.appContext?.utilities?.currentViewController() else {
         promise.reject("ERR_NO_SCREEN", "Δεν υπάρχει ανοιχτή οθόνη")
@@ -62,7 +67,7 @@ private struct AppPicker: View {
   var body: some View {
     NavigationStack {
       FamilyActivityPicker(selection: $selection)
-        .navigationTitle("Διάλεξε το TikTok")
+        .navigationTitle("TikTok και Instagram")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Άκυρο") { done(nil) } }

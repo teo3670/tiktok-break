@@ -1,7 +1,7 @@
 import ManagedSettings
 import UserNotifications
 
-/// Τι κάνουν τα κουμπιά της οθόνης που μπαίνει πάνω από το TikTok.
+/// Τι κάνουν τα κουμπιά της οθόνης που μπαίνει πάνω από την κλειδωμένη εφαρμογή.
 class ShieldActionExtension: ShieldActionDelegate {
   override func handle(
     action: ShieldAction, for application: ApplicationToken, completionHandler: @escaping (ShieldActionResponse) -> Void

@@ -7,10 +7,17 @@ import android.content.SharedPreferences
 import android.os.SystemClock
 import android.provider.Settings
 
-internal val TIKTOK = listOf(
-  "com.zhiliaoapp.musically", "com.ss.android.ugc.trill",
-  "com.zhiliaoapp.musically.go", "com.ss.android.ugc.trill.go", "com.tiktok.lite.go",
+/** Οι εφαρμογές που μετράνε, όλες στο ίδιο μισάωρο. Τα ονόματα είναι ίδια με το APPS του state.ts. */
+internal val WATCHED = mapOf(
+  "TikTok" to listOf(
+    "com.zhiliaoapp.musically", "com.ss.android.ugc.trill",
+    "com.zhiliaoapp.musically.go", "com.ss.android.ugc.trill.go", "com.tiktok.lite.go",
+  ),
+  "Instagram" to listOf("com.instagram.android", "com.instagram.lite"),
 )
+
+/** "com.instagram.android" → "Instagram". Null αν η εφαρμογή δεν μετράει. */
+internal fun watchedName(pkg: String): String? = WATCHED.entries.firstOrNull { pkg in it.value }?.key
 
 internal enum class Phase { FREE, QUIZ, LOCKED }
 
@@ -21,9 +28,14 @@ internal enum class Phase { FREE, QUIZ, LOCKED }
 internal class WatchState private constructor(private val app: Context) {
   private val prefs: SharedPreferences = app.getSharedPreferences("watch", Context.MODE_PRIVATE)
 
-  /** Ο χρόνος στο TikTok. Μένει στη μνήμη και γράφεται στο κινητό κάθε 5 δευτερόλεπτα. */
+  /** Ο χρόνος σε όλες τις εφαρμογές μαζί. Μένει στη μνήμη και γράφεται στο κινητό κάθε 5 δευτερόλεπτα. */
   private var usage = prefs.getLong(USAGE, 0)
   private var savedUsage = usage
+
+  /** Ποια από τις εφαρμογές άνοιξε τελευταία, ώστε μετά την άσκηση να γυρίζει ο μαθητής εκεί. */
+  var lastApp: String?
+    get() = prefs.getString(LAST_APP, null)
+    set(name) = prefs.edit().putString(LAST_APP, name).apply()
 
   @Synchronized
   fun get(key: String): Long = if (key == USAGE) usage else prefs.getLong(key, 0)
@@ -64,7 +76,7 @@ internal class WatchState private constructor(private val app: Context) {
     if (usage != savedUsage) put(mapOf(USAGE to usage))
   }
 
-  /** Για δοκιμή: αφήνει ένα λεπτό TikTok μέχρι την επόμενη άσκηση. */
+  /** Για δοκιμή: αφήνει ένα λεπτό χρήσης μέχρι την επόμενη άσκηση. */
   @Synchronized
   fun skipToLastMinute() {
     if (phase() == Phase.FREE) put(mapOf(USAGE to maxOf(usage, limitMs() - 60_000)))
@@ -84,6 +96,7 @@ internal class WatchState private constructor(private val app: Context) {
 
   companion object {
     private const val USAGE = "usage"
+    private const val LAST_APP = "lastApp"
     private var instance: WatchState? = null
 
     @Synchronized
@@ -98,8 +111,8 @@ internal fun serviceOn(context: Context): Boolean {
   return on.split(':').any { ComponentName.unflattenFromString(it) == me }
 }
 
-internal fun tiktokIntent(context: Context): Intent? =
-  TIKTOK.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
+internal fun watchedIntent(context: Context, name: String): Intent? =
+  WATCHED[name].orEmpty().firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
 
 /** Φέρνει μπροστά την εφαρμογή. Εκείνη δείχνει μόνη της την άσκηση ή το κλείδωμα, ανάλογα με τη φάση. */
 internal fun ownIntent(context: Context): Intent? =

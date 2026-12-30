@@ -6,7 +6,7 @@ import { DAILY_SIZE, levelOf, streakNow, weekly, weekOf, XP } from '../logic/pro
 import { subjectsLabel } from '../logic/question'
 import {
   askPermission, clearUnderNews, dailyDone, dueReviews, guard, lockError, lockSetup, noteDays, openAppInfo, pickApps, progress,
-  subjects, testOneMinute, today, underNews, type LockSetup,
+  selectedApps, subjects, testOneMinute, today, underNews, type LockSetup,
 } from '../state'
 import { hero, marker, radius, useColors } from '../theme'
 import { Btn, Card, Eyebrow, HeroCard, IconTile, Notice, Page, Tag, Txt, type IconName } from '../ui'
@@ -100,16 +100,18 @@ function Activities({ go }: { go: Go }) {
   )
 }
 
-/** Μαθήματα και, στο iPhone, ποια εφαρμογή μετράει. */
+/** Μαθήματα και, στο iPhone, ποιες εφαρμογές μετράνε. */
 function Settings({ canChangeApp, go }: { canChangeApp: boolean; go: Go }) {
   const [failed, setFailed] = useState(false)
+  const count = canChangeApp ? selectedApps() : 0
   return (
     <>
       <Rows>
         <Row icon="book" title="Μαθήματα" hint={subjectsLabel(subjects())} onPress={() => go('setup')} />
         {canChangeApp && (
           <Row
-            icon="phone-portrait" title="Εφαρμογή που μετράει" hint="Άλλαξε την επιλογή σου"
+            icon="phone-portrait" title="Εφαρμογές που μετράνε"
+            hint={count === 1 ? 'Μόνο μία. Βάλε TikTok και Instagram μαζί' : count ? `${count} εφαρμογές στο ίδιο μισάωρο` : 'Άλλαξε την επιλογή σου'}
             onPress={() => {
               setFailed(false)
               pickApps().catch((error) => {
@@ -181,7 +183,7 @@ function Status({ setup, go }: { setup: LockSetup; go: Go }) {
       <HeroCard>
         <Tag>Σε περιμένει άσκηση</Tag>
         <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>Λύσε μία και συνεχίζεις</Txt>
-        <Txt color={hero.soft} style={styles.heroText}>Μια σωστή απάντηση σου δίνει άλλα 30 λεπτά TikTok.</Txt>
+        <Txt color={hero.soft} style={styles.heroText}>Μια σωστή απάντηση σου δίνει άλλα 30 λεπτά.</Txt>
         <Btn kind="light" title="Λύσε την άσκηση" onPress={() => go('quiz')} />
       </HeroCard>
     )
@@ -194,7 +196,7 @@ function Status({ setup, go }: { setup: LockSetup; go: Go }) {
         <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>
           {minutes === 1 ? 'Μένει 1 λεπτό' : `Μένουν ${minutes} λεπτά`}
         </Txt>
-        <Txt color={hero.soft} style={styles.heroText}>Το TikTok ανοίγει μόνο του όταν τελειώσει ο χρόνος.</Txt>
+        <Txt color={hero.soft} style={styles.heroText}>Οι εφαρμογές ξεκλειδώνουν μόνες τους όταν τελειώσει ο χρόνος.</Txt>
         <Btn kind="light" title="Δες τον χρόνο" onPress={() => go('lock')} />
       </HeroCard>
     )
@@ -205,9 +207,10 @@ function Status({ setup, go }: { setup: LockSetup; go: Go }) {
       <Tag>{tag}</Tag>
       <Txt size={26} weight="bold" color={hero.on} style={styles.heroTitle}>Μία άσκηση κάθε 30 λεπτά</Txt>
       <View style={styles.rules}>
+        {Platform.OS === 'android' && <Rule icon="time" text="TikTok και Instagram μετράνε μαζί" />}
         <Rule icon="checkmark-circle" text="Σωστή απάντηση: άλλα 30 λεπτά" />
         <Rule icon="lock-closed" text="Δύο λάθη: κλειδώνει για 1 ώρα" />
-        {setup === 'unsupported' && <Rule icon="information-circle" text="Εδώ δεν μετράει ούτε κλειδώνει το TikTok" />}
+        {setup === 'unsupported' && <Rule icon="information-circle" text="Εδώ δεν μετράει ούτε κλειδώνει εφαρμογές" />}
       </View>
     </HeroCard>
   )
@@ -234,7 +237,7 @@ function AndroidStep() {
       />
       {/* Το ζητά το Google Play: τι βλέπει η άδεια και γιατί, πριν συμφωνήσει ο χρήστης. */}
       <Notice tone="blue" title="Γιατί ζητάει την Προσβασιμότητα">
-        Η εφαρμογή χρησιμοποιεί την υπηρεσία Προσβασιμότητας για να βλέπει ποια εφαρμογή είναι ανοιχτή. Έτσι μετράει τον χρόνο σου στο TikTok και το κλειδώνει. Δεν διαβάζει τι γράφει η οθόνη. Ο χρόνος μένει στο κινητό σου και δεν στέλνεται πουθενά.
+        Η εφαρμογή χρησιμοποιεί την υπηρεσία Προσβασιμότητας για να βλέπει ποια εφαρμογή είναι ανοιχτή. Έτσι μετράει τον χρόνο σου στο TikTok και το Instagram και τα κλειδώνει. Δεν διαβάζει τι γράφει η οθόνη. Ο χρόνος μένει στο κινητό σου και δεν στέλνεται πουθενά.
       </Notice>
       <Btn
         title="Συμφωνώ, άνοιξε τις ρυθμίσεις"
@@ -278,8 +281,8 @@ function Steps({ setup }: { setup: 'permission' | 'apps' }) {
     <Card style={{ gap: 14 }}>
       <Eyebrow>{first ? 'Βήμα 1 από 2' : 'Βήμα 2 από 2'}</Eyebrow>
       <Step done={!first} now={first} title="Δώσε άδεια" hint="Για τον Χρόνο επί οθόνης, ώστε να μετράει και να κλειδώνει." />
-      <Step done={false} now={!first} title="Διάλεξε το TikTok" hint="Από τη λίστα του iPhone, για να ξέρει τι να μετράει." />
-      <Btn title={first ? 'Δώσε άδεια' : 'Διάλεξε το TikTok'} onPress={() => run(first ? askPermission : pickApps)} />
+      <Step done={false} now={!first} title="Διάλεξε TikTok και Instagram" hint="Από τη λίστα του iPhone. Μετράνε μαζί στο ίδιο μισάωρο." />
+      <Btn title={first ? 'Δώσε άδεια' : 'Διάλεξε εφαρμογές'} onPress={() => run(first ? askPermission : pickApps)} />
       {failed && (first
         ? <Notice tone="red" title="Η άδεια δεν δόθηκε.">Δοκίμασε ξανά και πάτησε «Συνέχεια».</Notice>
         : <Notice tone="red" title="Η επιλογή δεν αποθηκεύτηκε.">Δοκίμασε ξανά.</Notice>)}
@@ -305,7 +308,7 @@ function TestTools({ setup, go }: { setup: LockSetup; go: Go }) {
   return (
     <View style={{ gap: 10, marginTop: 8 }}>
       <Eyebrow>Για δοκιμή</Eyebrow>
-      {setup === 'ready' && <Btn kind="secondary" title="Άσκηση μετά από 1 λεπτό TikTok" onPress={testOneMinute} />}
+      {setup === 'ready' && <Btn kind="secondary" title="Άσκηση μετά από 1 λεπτό χρήσης" onPress={testOneMinute} />}
       <Btn
         kind="secondary"
         title="Σαν να πέρασαν 30 λεπτά"

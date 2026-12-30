@@ -7,6 +7,8 @@
         <package android:name="com.zhiliaoapp.musically.go" />
         <package android:name="com.ss.android.ugc.trill.go" />
         <package android:name="com.tiktok.lite.go" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.instagram.lite" />
     </queries>
     <application>
         <service android:name=".WatchService" android:exported="false"

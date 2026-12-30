@@ -2,7 +2,7 @@ import DeviceActivity
 
 /// Το ξυπνά το σύστημα, ακόμη κι αν η εφαρμογή είναι κλειστή.
 class DeviceActivityMonitorExtension: DeviceActivityMonitor {
-  /// Συμπληρώθηκε το μισάωρο στο TikTok.
+  /// Συμπληρώθηκε το μισάωρο στις επιλεγμένες εφαρμογές.
   override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
     super.eventDidReachThreshold(event, activity: activity)
     guard activity == ScreenTimeCore.usage else { return }

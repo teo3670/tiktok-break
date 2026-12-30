@@ -2,21 +2,30 @@ import ManagedSettings
 import ManagedSettingsUI
 import UIKit
 
-/// Η οθόνη που μπαίνει πάνω από το TikTok: το «κλειστό τετράδιο».
+/// Η οθόνη που μπαίνει πάνω από την κλειδωμένη εφαρμογή: το «κλειστό τετράδιο».
 class ShieldConfigurationExtension: ShieldConfigurationDataSource {
-  override func configuration(shielding application: Application) -> ShieldConfiguration { screen() }
-  override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration { screen() }
-  override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration { screen() }
-  override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration { screen() }
+  override func configuration(shielding application: Application) -> ShieldConfiguration {
+    screen(for: application.localizedDisplayName)
+  }
+  override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration {
+    screen(for: application.localizedDisplayName)
+  }
+  override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration { screen(for: webDomain.domain) }
+  override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration {
+    screen(for: webDomain.domain)
+  }
 
-  private func screen() -> ShieldConfiguration {
+  /// Το όνομα, π.χ. "Instagram", το δίνει το iOS μόνο σε αυτό το extension.
+  private func screen(for name: String?) -> ShieldConfiguration {
     if ScreenTimeCore.phase == .locked {
       if ScreenTimeCore.lockLeftMs() <= 0 {
-        return screen("Το TikTok ξεκλείδωσε", "Η ώρα πέρασε.", button: "Άνοιγμα")
+        return screen(name.map { "Το \($0) ξεκλείδωσε" } ?? "Η εφαρμογή ξεκλείδωσε", "Η ώρα πέρασε.", button: "Άνοιγμα")
       }
       let end = Date().addingTimeInterval(ScreenTimeCore.lockLeftMs() / 1000)
       let time = end.formatted(date: .omitted, time: .shortened)
-      return screen("Το TikTok είναι κλειδωμένο", "Έκανες δύο λάθη. Ανοίγει ξανά στις \(time).", button: "Το κατάλαβα")
+      return screen(
+        name.map { "Το \($0) είναι κλειδωμένο" } ?? "Η εφαρμογή είναι κλειδωμένη",
+        "Έκανες δύο λάθη. Ανοίγει ξανά στις \(time).", button: "Το κατάλαβα")
     }
     var subtitle = "Λύσε μια άσκηση για να συνεχίσεις. Έχεις 2 ευκαιρίες."
     if #unavailable(iOS 26.5) { subtitle += " Θα σου έρθει ειδοποίηση: πάτησέ την." }

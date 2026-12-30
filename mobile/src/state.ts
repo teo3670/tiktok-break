@@ -48,7 +48,7 @@ export function syncLock(): void {
   })
 }
 
-/** Μόνο για δοκιμή: η επόμενη άσκηση έρχεται μετά από 1 λεπτό TikTok. */
+/** Μόνο για δοκιμή: η επόμενη άσκηση έρχεται μετά από 1 λεπτό χρήσης. */
 export function testOneMinute(): void {
   attempt(() => {
     ScreenTime?.put({ testMinutes: 1 })
@@ -92,6 +92,9 @@ export const pickApps = async () => {
   await ScreenTime?.pickApps()
   syncLock()
 }
+
+/** Πόσες εφαρμογές μετράνε στο iPhone. 0 όταν δεν το ξέρουμε. */
+export const selectedApps = () => ScreenTime?.selectedApps?.() ?? 0
 
 /** Τα μαθήματα που υπήρχαν όταν αποθηκεύαμε μόνο όσα ήταν κλειστά (subjectsOff). */
 const FIRST_SUBJECTS: readonly Subject[] = ['ALG', 'GEO', 'PHYS', 'CHEM', 'ECON', 'ESSAY', 'JAVA']
@@ -215,8 +218,29 @@ export const markWeekSeen = () => {
   save()
 }
 
-/** Ανοίγει το TikTok αν υπάρχει στο κινητό, αλλιώς τη σελίδα του. */
-export const openTikTok = () => {
-  if (ScreenTime?.openTikTok?.()) return
-  Linking.openURL('https://www.tiktok.com/').catch((error) => console.warn('Δεν άνοιξε το TikTok', error))
+/** Οι εφαρμογές που μετράνε, όλες στο ίδιο μισάωρο. Στο Android τα πακέτα τους είναι στο WatchState.kt. */
+const APPS = {
+  TikTok: ['https://www.tiktok.com/'],
+  Instagram: ['instagram://app', 'https://www.instagram.com/'],
+}
+export type WatchedApp = keyof typeof APPS
+
+/** Πού μπορεί να γυρίσει ο μαθητής: εκεί που ήταν. Το iPhone δεν μας λέει πού ήταν, οπότε δίνουμε και τις δύο. */
+export function returnApps(): WatchedApp[] {
+  const all = Object.keys(APPS) as WatchedApp[]
+  const last = all.filter((app) => app === ScreenTime?.lastApp?.())
+  return last.length ? last : all
+}
+
+/** Ανοίγει την εφαρμογή αν υπάρχει στο κινητό, αλλιώς τη σελίδα της. */
+export async function openApp(app: WatchedApp): Promise<void> {
+  if (ScreenTime?.openApp?.(app)) return
+  for (const url of APPS[app]) {
+    try {
+      await Linking.openURL(url)
+      return
+    } catch (error) {
+      console.warn(`Δεν άνοιξε το ${url}`, error)
+    }
+  }
 }

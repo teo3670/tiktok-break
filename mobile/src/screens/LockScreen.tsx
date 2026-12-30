@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import type { Screen } from '../App'
 import { LOCK_MS } from '../logic/guard'
-import { guard, openTikTok } from '../state'
+import { guard, openApp, returnApps } from '../state'
 import { hero, marker } from '../theme'
 import { Btn, HeroFill, Txt } from '../ui'
 import { useTick } from '../useTick'
@@ -15,7 +15,7 @@ const STROKE = 14
 const R = (SIZE - STROKE) / 2
 const AROUND = 2 * Math.PI * R
 
-/** Δείχνει πόση ώρα μένει μέχρι να ανοίξει το TikTok. Ο κύκλος αδειάζει μαζί με τον χρόνο. */
+/** Δείχνει πόση ώρα μένει μέχρι να ανοίξουν οι εφαρμογές. Ο κύκλος αδειάζει μαζί με τον χρόνο. */
 export function LockScreen({ go }: { go: (screen: Screen) => void }) {
   const refresh = useTick(500)
   const insets = useSafeAreaInsets()
@@ -30,7 +30,7 @@ export function LockScreen({ go }: { go: (screen: Screen) => void }) {
       <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={styles.middle}>
           <Txt size={26} weight="bold" heading color={hero.on} style={styles.center}>
-            {locked ? 'Το TikTok είναι κλειδωμένο' : 'Το TikTok ξεκλείδωσε'}
+            {locked ? 'Οι εφαρμογές κλείδωσαν' : 'Οι εφαρμογές ξεκλείδωσαν'}
           </Txt>
           <View style={styles.ring}>
             <Svg style={StyleSheet.absoluteFill} width={SIZE} height={SIZE}>
@@ -51,13 +51,13 @@ export function LockScreen({ go }: { go: (screen: Screen) => void }) {
             )}
           </View>
           <Txt size={17} color={hero.soft} style={styles.center}>
-            {locked ? `Έκανες δύο λάθη. Ανοίγει ξανά στις ${two(opens.getHours())}:${two(opens.getMinutes())}.` : 'Έχεις πάλι 30 λεπτά.'}
+            {locked ? `Έκανες δύο λάθη. Ανοίγουν ξανά στις ${two(opens.getHours())}:${two(opens.getMinutes())}.` : 'Έχεις πάλι 30 λεπτά.'}
           </Txt>
         </View>
         <View style={{ gap: 10 }}>
           {locked
             ? <Btn kind="light" title="Κάνε εξάσκηση όσο περιμένεις" onPress={() => go('practice')} />
-            : <Btn kind="light" title="Άνοιγμα TikTok" onPress={openTikTok} />}
+            : returnApps().map((app) => <Btn key={app} kind="light" title={`Άνοιγμα ${app}`} onPress={() => void openApp(app)} />)}
           <Btn kind="outline" title="Πίσω στην αρχική" onPress={() => go('home')} />
           {__DEV__ && locked && (
             <Btn

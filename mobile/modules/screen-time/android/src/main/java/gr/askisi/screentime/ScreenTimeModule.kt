@@ -29,7 +29,7 @@ class ScreenTimeModule : Module() {
     Function("isAuthorized") { serviceOn(context) }
     AsyncFunction("requestAuthorization") { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
 
-    // Στο Android ξέρουμε ήδη ποιες εφαρμογές είναι το TikTok.
+    // Στο Android ξέρουμε ήδη ποιες εφαρμογές μετράνε.
     Function("hasSelection") { true }
     AsyncFunction("pickApps") { }
 
@@ -43,8 +43,9 @@ class ScreenTimeModule : Module() {
     Function("openAppInfo") {
       open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
     }
-    Function("openTikTok") {
-      val intent = tiktokIntent(context)
+    Function("lastApp") { state.lastApp }
+    Function("openApp") { name: String ->
+      val intent = watchedIntent(context, name)
       intent?.let(::open)
       intent != null
     }

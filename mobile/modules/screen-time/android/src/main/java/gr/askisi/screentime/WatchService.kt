@@ -14,7 +14,7 @@ import android.view.accessibility.AccessibilityEvent
 
 /**
  * Τρέχει στο παρασκήνιο και ξέρει μόνο ΠΟΙΑ εφαρμογή είναι μπροστά.
- * Όσο είναι το TikTok, μετράει. Όταν πρέπει, ανοίγει από πάνω την εφαρμογή μας.
+ * Όσο είναι το TikTok ή το Instagram, μετράει. Όταν πρέπει, ανοίγει από πάνω την εφαρμογή μας.
  */
 class WatchService : AccessibilityService() {
   private val handler = Handler(Looper.getMainLooper())
@@ -29,7 +29,7 @@ class WatchService : AccessibilityService() {
 
   private val tick = object : Runnable {
     override fun run() {
-      if (front !in TIKTOK) return
+      if (watchedName(front) == null) return
       val now = SystemClock.elapsedRealtime()
       // Το όριο των 2 δευτερολέπτων αγνοεί τον χρόνο που το κινητό κοιμόταν.
       val passed = (now - lastTick).coerceIn(0, 2_000)
@@ -56,11 +56,11 @@ class WatchService : AccessibilityService() {
     val pkg = event.packageName?.toString() ?: return
     val now = SystemClock.elapsedRealtime()
     if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-      // Μπάρα ειδοποιήσεων και πληκτρολόγιο ανοίγουν ΠΑΝΩ από το TikTok, δεν το αντικαθιστούν.
+      // Μπάρα ειδοποιήσεων και πληκτρολόγιο ανοίγουν ΠΑΝΩ από την εφαρμογή, δεν την αντικαθιστούν.
       if (pkg == "com.android.systemui" || pkg == "android" || pkg == keyboard()) return
       setFront(pkg, now)
-    } else if (pkg in TIKTOK && now - frontSince > 1_500) {
-      // Κύλιση ή πάτημα μέσα στο TikTok: είναι σίγουρα μπροστά, ακόμη κι αν χάσαμε την αλλαγή.
+    } else if (watchedName(pkg) != null && now - frontSince > 1_500) {
+      // Κύλιση ή πάτημα μέσα στην εφαρμογή: είναι σίγουρα μπροστά, ακόμη κι αν χάσαμε την αλλαγή.
       setFront(pkg, now)
     }
   }
@@ -71,7 +71,9 @@ class WatchService : AccessibilityService() {
     frontSince = now
     blockTries = 0
     handler.removeCallbacks(tick)
-    if (pkg in TIKTOK) {
+    val name = watchedName(pkg)
+    if (name != null) {
+      state.lastApp = name
       lastTick = now
       tick.run()
     } else {
@@ -93,7 +95,7 @@ class WatchService : AccessibilityService() {
       Notification.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.askisi_note)
         .setContentTitle("Ώρα για άσκηση")
-        .setContentText("Πέρασε ο χρόνος σου στο TikTok. Έχεις 2 ευκαιρίες.")
+        .setContentText("Πέρασε ο χρόνος σου σε TikTok και Instagram. Έχεις 2 ευκαιρίες.")
         .setContentIntent(open)
         .setAutoCancel(true)
         .build(),
